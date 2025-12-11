@@ -37,11 +37,17 @@
         align-items: flex-start !important;
     }
     
-    /* 客服按钮样式 */
-    .cs-float-button {
+    /* 客服按钮样式（隐藏自家客服按钮，保留Salesmartly与微信按钮） */
+    #cs-float-button,
+    #cs-chat-window,
+    #cs-unread-badge {
+        display: none !important;
+    }
+    .cs-float-button,
+    .cs-wechat-button {
         position: fixed !important;
-        bottom: 30px !important;
-        right: 30px !important;
+        bottom: 20px !important;
+        right: 20px !important;
         width: 60px !important;
         height: 60px !important;
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
@@ -58,8 +64,45 @@
         transition: transform 0.2s ease !important;
     }
     
-    .cs-float-button:hover {
+    .cs-float-button:hover,
+    .cs-wechat-button:hover {
         transform: scale(1.1) !important;
+    }
+
+    /* 微信按钮单独位置与配色（悬停显示二维码） */
+    .cs-wechat-button {
+        bottom: 90px !important;
+        right: 20px !important;
+        background: linear-gradient(135deg, #00c853 0%, #00b248 100%) !important;
+        z-index: 10001 !important;
+    }
+
+    .cs-wechat-qr {
+        position: fixed !important;
+        bottom: 170px !important;
+        right: 30px !important;
+        width: 180px !important;
+        padding: 12px !important;
+        background: #fff !important;
+        border-radius: 12px !important;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2) !important;
+        z-index: 10000 !important;
+        display: none !important;
+        text-align: center !important;
+        border: 1px solid #e0e0e0 !important;
+    }
+
+    .cs-wechat-qr img {
+        width: 150px !important;
+        height: 150px !important;
+        object-fit: contain !important;
+        border-radius: 8px !important;
+    }
+
+    .cs-wechat-qr p {
+        margin: 8px 0 0 !important;
+        font-size: 13px !important;
+        color: #333 !important;
     }
     
     /* 未读消息徽章 */
@@ -295,11 +338,22 @@
     }
 </style>
 
+<!-- 微信浮动按钮（在客服按钮上方） -->
+<button class="cs-wechat-button" id="cs-wechat-button" onclick="window.toggleWechatQr()">
+    <i class="ri-wechat-fill"></i>
+</button>
+
 <!-- 客服浮动按钮 -->
 <button class="cs-float-button" id="cs-float-button" onclick="window.toggleChatWindow()">
     <i class="ri-customer-service-2-line"></i>
     <div class="cs-unread-badge" id="cs-unread-badge">0</div>
 </button>
+
+<!-- 微信二维码弹层（替换为你自己的二维码图片路径） -->
+<div class="cs-wechat-qr" id="cs-wechat-qr">
+    <img src="/public/images/wechat-qr.jpg" alt="微信二维码">
+    <p>微信扫码联系客服</p>
+</div>
 
 <!-- 聊天窗口 -->
 <div class="cs-chat-window" id="cs-chat-window">
@@ -782,6 +836,45 @@
 
         csLog('客服组件脚本加载完成');
     })();
+
+    // 微信二维码开关
+    window.toggleWechatQr = function() {
+        var qr = document.getElementById('cs-wechat-qr');
+        if (!qr) return;
+        var isShown = qr.style.display === 'block';
+        qr.style.display = isShown ? 'none' : 'block';
+    };
+
+    // 点击非按钮区域时关闭二维码
+    document.addEventListener('click', function(e) {
+        var qr = document.getElementById('cs-wechat-qr');
+        var btn = document.getElementById('cs-wechat-button');
+        if (!qr || !btn) return;
+        if (!qr.contains(e.target) && !btn.contains(e.target)) {
+            qr.style.display = 'none';
+        }
+    });
+
+    // 兜底：若页面未渲染微信按钮则自动插入，防止缓存旧版本组件
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!document.getElementById('cs-wechat-button')) {
+            var btn = document.createElement('button');
+            btn.id = 'cs-wechat-button';
+            btn.className = 'cs-wechat-button';
+            btn.innerHTML = '<i class=\"ri-wechat-fill\"></i>';
+            btn.onclick = function() { window.toggleWechatQr(); };
+            btn.style.bottom = '90px';
+            btn.style.right = '20px';
+            document.body.appendChild(btn);
+        }
+        if (!document.getElementById('cs-wechat-qr')) {
+            var qr = document.createElement('div');
+            qr.id = 'cs-wechat-qr';
+            qr.className = 'cs-wechat-qr';
+            qr.innerHTML = '<img src=\"/public/images/wechat-qr.jpg\" alt=\"微信二维码\"><p>微信扫码联系客服</p>';
+            document.body.appendChild(qr);
+        }
+    });
 
 // 获取认证token
 function getAuthToken() {

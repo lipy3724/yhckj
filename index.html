@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>萤火AI - 专业级AI智能创作平台</title>
+    <title>萤火AI - 专业级电商ai工具平台</title>
     <link rel="icon" href="/images/favicon.png" type="image/png">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
@@ -50,7 +50,7 @@
         
         /* 背景 */
         .hero-gradient {
-            background: white;
+            background: #f8f5ff;
         }
         
         /* 动态效果 */
@@ -1240,8 +1240,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo -->
-                <div class="flex items-center -ml-36">
-                    <img src="/images/logo/logo.png" alt="萤火AI" class="h-32 w-32 mr-1 mt-4 object-contain">
+                <div class="flex items-center ml-0 md:-ml-36">
+                    <img src="/images/logo/logo.png" alt="萤火AI" class="h-20 sm:h-24 md:h-28 mr-1 mt-2 object-contain">
                 </div>
                 
                 <!-- 桌面导航菜单 -->
@@ -1342,8 +1342,8 @@
                 <!-- 内容 -->
                 <div class="hero-content max-w-3xl text-center">
                     <h1 class="text-5xl lg:text-6xl font-bold mb-6 leading-tight hero-title opacity-0">
-                        <span class="text-gray-900">专业级AI智能创作</span>
-                        <span class="block bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mt-2 hero-subtitle opacity-0">轻松出图创视频</span>
+                        <span class="text-gray-900">专业级电商ai工具</span>
+                        <span class="block bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mt-2 hero-subtitle opacity-0">服务电商人</span>
                     </h1>
                     <p class="text-xl mb-8 text-gray-700 leading-relaxed hero-description opacity-0">
                         每天有数万创作者用萤火AI生成<br>
@@ -1953,7 +1953,7 @@
                         <span class="text-xl font-bold">萤火AI</span>
                             </div>
                     <p class="text-gray-400 mb-6">
-                        专业级AI智能创作平台，为全球创作者提供最先进的AI工具和服务。
+                        专业级电商ai工具平台，为电商从业者提供最先进的AI工具和服务。
                     </p>
                     <div class="flex space-x-4">
                         <a href="#" class="text-gray-400 hover:text-white transition-colors">
@@ -1985,8 +1985,6 @@
                     <ul class="space-y-2">
                         <li><a href="https://ta5j81tu89k.feishu.cn/docx/VAQpdDFRgooS0rxcIEYcDKhGnYe?from=from_copylink" target="_blank" class="text-gray-400 hover:text-white transition-colors">使用教程</a></li>
                         <li><a href="https://blog.yinghuo.ai" target="_blank" class="text-gray-400 hover:text-white transition-colors">公告</a></li>
-                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">常见问题</a></li>
-                        <li><a href="#" class="text-gray-400 hover:text-white transition-colors">联系客服</a></li>
                     </ul>
                     </div>
                 </div>
@@ -2704,7 +2702,7 @@
         });
     </script>
 
-    <!-- 客服组件容器 -->
+    <!-- 客服组件容器（首页已停用，下面整块代码作为备份保留）
     <div id="customer-service-component"></div>
     
     <script>
@@ -2755,6 +2753,88 @@
                 loadCustomerServiceForIndex();
             }, 1000); // 延长等待时间，确保components.js已加载
         }
+    </script>
+    -->
+     <!-- Salesmartly 在线客服脚本 -->
+    <script src="https://plugin-code.salesmartly.com/js/project_552306_569804_1764308244.js"></script>
+    <script>
+        // 当点击登录或任何导航到home.html的链接时，清除广告条的缓存状态
+        document.addEventListener('DOMContentLoaded', function() {
+            // 立即清除localStorage中的广告条状态
+            localStorage.removeItem('promoBannerClosed');
+            
+            // 处理所有链接到home.html的元素
+            const homeLinks = document.querySelectorAll('a[href*="home.html"]');
+            
+            homeLinks.forEach(function(link) {
+                link.addEventListener('click', function() {
+                    localStorage.removeItem('promoBannerClosed');
+                });
+            });
+            
+            // 处理登录表单
+            const loginForm = document.querySelector('form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', function() {
+                    localStorage.removeItem('promoBannerClosed');
+                });
+            }
+        });
+    </script>
+
+    <!-- 微信按钮兜底注入（首页） -->
+    <script>
+        (function() {
+            function ensureBtn() {
+                // 强制隐藏自家客服按钮（仅保留Salesmartly）
+                var hideCss = '#cs-float-button,#cs-chat-window,#cs-unread-badge{display:none!important;}';
+                var style = document.createElement('style');
+                style.innerHTML = hideCss;
+                document.head.appendChild(style);
+
+                if (typeof window.loadCustomerService === 'function') {
+                    window.loadCustomerService();
+                }
+                if (typeof window.ensureWeChatButton === 'function') {
+                    window.ensureWeChatButton();
+                    return;
+                }
+                if (!document.getElementById('cs-wechat-button')) {
+                    var btn = document.createElement('button');
+                    btn.id = 'cs-wechat-button';
+                    btn.style.cssText = 'position:fixed;bottom:90px;right:20px;width:60px;height:60px;border:none;border-radius:50%;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.2);z-index:10001;background:linear-gradient(135deg,#00c853 0%,#00b248 100%);color:#fff;font-size:24px;';
+                    btn.innerHTML = '<i class="ri-wechat-fill"></i>';
+                    btn.onclick = function() {
+                        var qr = document.getElementById('cs-wechat-qr');
+                        if (!qr) return;
+                        qr.style.display = qr.style.display === 'block' ? 'none' : 'block';
+                    };
+                    document.body.appendChild(btn);
+                }
+                if (!document.getElementById('cs-wechat-qr')) {
+                    var qr = document.createElement('div');
+                    qr.id = 'cs-wechat-qr';
+                    qr.style.cssText = 'position:fixed;bottom:170px;right:20px;width:180px;padding:12px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.2);z-index:10000;display:none;text-align:center;border:1px solid #e0e0e0;';
+                    qr.innerHTML = '<img src="/public/images/wechat-qr.jpg" alt="微信二维码" style="width:150px;height:150px;object-fit:contain;border-radius:8px;"><p style="margin:8px 0 0;font-size:13px;color:#333;">微信扫码联系客服</p>';
+                    document.body.appendChild(qr);
+                }
+                document.addEventListener('click', function(e) {
+                    var qr = document.getElementById('cs-wechat-qr');
+                    var btn = document.getElementById('cs-wechat-button');
+                    if (!qr || !btn) return;
+                    if (!qr.contains(e.target) && !btn.contains(e.target)) {
+                        qr.style.display = 'none';
+                    }
+                });
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    setTimeout(ensureBtn, 300);
+                });
+            } else {
+                setTimeout(ensureBtn, 300);
+            }
+        })();
     </script>
 </body>
 </html>

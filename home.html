@@ -11,7 +11,7 @@
     <script src="/js/auth-check.js"></script>
     <script src="/components/components.js"></script>
     
-    <!-- 客服组件调试脚本 -->
+    <!-- 客服组件调试脚本（已关闭：不再自动加载右下角客服按钮）
     <script>
         // 添加调试信息
         console.log('首页脚本加载完成');
@@ -39,6 +39,7 @@
             }, 2000);
         });
     </script>
+    -->
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -191,6 +192,12 @@
             background-color: white;
             border-bottom: 1px solid #e5e7eb;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: top 0.3s ease;
+        }
+        
+        /* 广告条存在时的样式 */
+        body.has-banner .navbar {
+            top: 40px; /* 广告条高度 */
         }
         /* 主内容区域样式 - 修改为全宽 */
         .main-content {
@@ -199,6 +206,11 @@
             padding: 2rem;
             height: calc(100vh - 60px); /* 减去导航栏高度 */
             overflow-y: auto;
+        }
+        
+        /* 广告条存在时的主内容区域样式 */
+        body.has-banner .main-content {
+            margin-top: 100px; /* 广告条高度 + 导航栏高度 */
         }
         
         /* 确保下拉箭头图标可见 */
@@ -394,8 +406,13 @@
             border-right: 1px solid #e5e7eb;
             z-index: 40;
             box-shadow: 1px 0 5px rgba(0,0,0,0.05);
-            transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+            transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), top 0.3s ease;
             will-change: transform; /* 优化性能 */
+        }
+        
+        /* 广告条存在时的侧边栏样式 */
+        body.has-banner .sidebar {
+            top: 100px; /* 广告条高度 + 导航栏高度 */
         }
         
         /* 折叠状态下隐藏侧边栏并让主内容全宽 */
@@ -1221,9 +1238,171 @@
                 transform: rotate(180deg);
             }
         }
+        
+        /* 亚马逊助手横屏布局样式 */
+        .amazon-assistant-container {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 2rem;
+        }
+        
+        .amazon-assistant-header {
+            margin-bottom: 1rem;
+        }
+        
+        .amazon-assistant-content {
+    display: flex;
+    overflow-x: auto;
+    padding-bottom: 1rem;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -10px; /* 抵消父容器的部分内边距 */
+    padding: 0 10px; /* 添加内边距保持视觉一致性 */
+    /* 增强滑动体验 */
+    scroll-behavior: smooth;
+}
+        
+        .amazon-assistant-card {
+            flex: 0 0 300px;
+            margin-right: 1rem;
+            scroll-snap-align: start;
+        }
+        
+        /* 移动端响应式样式 */
+        @media (max-width: 768px) {
+            .amazon-assistant-card {
+                flex: 0 0 85%;
+                margin-right: 0.75rem;
+            }
+            
+            .amazon-assistant-header h2 {
+                font-size: 1.5rem;
+            }
+            
+            .amazon-assistant-content {
+                padding-bottom: 0.5rem;
+            }
+            
+                /* 移动端滚动条已在全局样式中隐藏 */
+            
+            /* 移动端调整内边距 */
+            .amazon-assistant-wrapper {
+                padding: 0 5px; /* 减少内边距 */
+            }
+            
+                /* 移动端滚动指示器样式已移除 */
+        }
+        
+        /* 滚动条美化 */
+        .amazon-assistant-content::-webkit-scrollbar {
+    display: none; /* 隐藏滚动条 */
+}
+
+/* 确保在所有浏览器中都隐藏滚动条 */
+.amazon-assistant-content {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;  /* Firefox */
+}
+        
+        /* 滚动指示器样式已移除 */
+        
+        /* 左右滚动按钮 */
+        .amazon-assistant-wrapper {
+            position: relative;
+            padding: 0 20px; /* 添加左右内边距 */
+            overflow: visible; /* 确保按钮可见 */
+        }
+        
+        .scroll-button {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px; /* 增加按钮尺寸 */
+    height: 44px; /* 增加按钮尺寸 */
+    border-radius: 50%;
+    background-color: white;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15); /* 增强阴影效果 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s ease;
+    opacity: 0.9; /* 稍微透明，更美观 */
+}
+        
+        .scroll-button:hover {
+            background-color: #f3f4f6;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2); /* 悬停时增强阴影 */
+            transform: translateY(-50%) scale(1.05); /* 轻微放大效果 */
+        }
+        
+        /* 调整按钮内图标大小 */
+        .scroll-button i {
+            font-size: 1.5rem; /* 增大图标尺寸 */
+            color: #6366f1; /* 使用主题色 */
+        }
+        
+        .scroll-button.left {
+            left: -20px; /* 修改：从-10px改为-20px，向左外移 */
+        }
+        
+        .scroll-button.right {
+            right: -20px; /* 修改：从-10px改为-20px，向右外移 */
+        }
+        
+        /* 在移动设备上隐藏滚动按钮 */
+        @media (max-width: 768px) {
+            .scroll-button {
+                display: none;
+            }
+        }
+        
+        /* 中等尺寸屏幕调整 */
+        @media (min-width: 769px) and (max-width: 1200px) {
+            .scroll-button.left {
+                left: -15px; /* 中等屏幕上按钮位置适当调整 */
+            }
+            
+            .scroll-button.right {
+                right: -15px; /* 中等屏幕上按钮位置适当调整 */
+            }
+            
+            .amazon-assistant-wrapper {
+                padding: 0 15px; /* 中等屏幕上减少内边距 */
+            }
+            
+            .amazon-assistant-card {
+                flex: 0 0 280px; /* 中等屏幕上卡片稍微窄一些 */
+            }
+        }
+        
+        /* 大屏幕调整 */
+        @media (min-width: 1201px) {
+            .scroll-button.left {
+                left: -25px; /* 大屏幕上按钮位置可以更外侧 */
+            }
+            
+            .scroll-button.right {
+                right: -25px; /* 大屏幕上按钮位置可以更外侧 */
+            }
+            
+            .amazon-assistant-card {
+                flex: 0 0 320px; /* 大屏幕上卡片可以更宽 */
+            }
+        }
     </style>
 </head>
-<body class="bg-gray-50">
+<body class="bg-gray-50 has-banner" id="app-body">
+    <!-- 广告条 -->
+    <div id="promo-banner" style="width: 100%; height: 40px; position: fixed; top: 0; left: 0; right: 0; z-index: 100; text-align: center; transition: height 0.3s ease, opacity 0.3s ease; display: none; opacity: 0;">
+        <a href="javascript:void(0)" id="banner-link" style="display: block; cursor: pointer;">
+            <img src="public/banners/promo-banner-double12.png" alt="双12促销" style="width: 100%; height: 100%; object-fit: cover; display: block;" id="promo-banner-img" onerror="hideBanner()">
+        </a>
+        <div id="close-banner" style="position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; background-color: rgba(0,0,0,0.5); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; line-height: 1; z-index: 10;">×</div>
+    </div>
+    
     <!-- 导航栏 -->
     <nav class="navbar flex items-center justify-between px-4">
         <div class="flex items-center">
@@ -1249,7 +1428,11 @@
                 </a>
                 <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/cutout')" class="text-gray-600 hover:text-gray-900 flex items-center">
                     <i class="ri-image-edit-line mr-1"></i>
-                    <span class="nav-text">商品换背景</span>
+                    <span class="nav-text">智能抠图</span>
+                </a>
+                <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-removal.html')" class="text-gray-600 hover:text-gray-900 flex items-center">
+                    <i class="ri-eraser-line mr-1"></i>
+                    <span class="nav-text">图像智能消除</span>
                 </a>
                 <!-- 功能中心下拉菜单 -->
                 <div class="relative features-menu-wrapper">
@@ -1273,7 +1456,9 @@
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-colorization.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">图像上色</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/local-redraw.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">局部重绘</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/global-style.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">全局风格化</a></li>
-                                    <li><a onclick="checkAuthAndRedirect('/diantu.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">垫图</a></li>
+                                    <li><a onclick="checkAuthAndRedirect('/diantu.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">AI卡通定制</a></li>
+                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-resizer.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">图片改尺寸</a></li>
+                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-crop.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">图像裁剪</a></li>
                                 </ul>
                             </div>
                             <!-- 模特/服饰类 -->
@@ -1281,10 +1466,12 @@
                                 <h3 class="text-sm font-semibold text-gray-900 mb-2 pb-1 border-b model-clothing">模特与服饰</h3>
                                 <ul class="space-y-1">
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/model-skin-changer.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">模特换肤</a></li>
-                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-simulation.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">模拟试衣</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-segmentation.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">智能服饰分割</a></li>
+                                    <!-- 以下功能尚未正式上线，临时在菜单中隐藏
+                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-simulation.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">模拟试衣</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">智能虚拟模特试穿</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model-shoes.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">鞋靴虚拟试穿</a></li>
+                                    -->
                                 </ul>
                                 
                                 <h3 class="text-sm font-semibold text-gray-900 mt-4 mb-2 pb-1 border-b ai-creation">AI创作</h3>
@@ -1300,8 +1487,9 @@
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/text-to-video.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">文生视频</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-to-video.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">图生视频</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/multi-image-to-video.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">多图转视频</a></li>
+                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/ai-video-editor.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">AI视频编辑</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/video-style-repaint.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">视频风格重绘</a></li>
-                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/digital-human-video.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">视频数字人</a></li>
+                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/digital-human-video.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">视频口型替换</a></li>
                                     <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/video-subtitle-remover.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">视频去除字幕</a></li>
                                 </ul>
                             </div>
@@ -1455,6 +1643,9 @@
                             <input type="checkbox" data-feature="图像高清放大" data-icon="ri-zoom-in-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/image-upscaler.html">
                             <span>图像高清放大</span>
                         </label>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 gap-1">
                         <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="图像上色" data-icon="ri-paint-brush-line" data-bg="bg-yellow-100" data-color="text-yellow-500" data-url="/image-colorization.html">
                             <span>图像上色</span>
@@ -1468,8 +1659,16 @@
                             <span>全局风格化</span>
                         </label>
                         <label class="feature-checkbox-item">
-                            <input type="checkbox" data-feature="垫图" data-icon="ri-collage-line" data-bg="bg-indigo-100" data-color="text-indigo-500" data-url="/diantu.html">
-                            <span>垫图</span>
+                            <input type="checkbox" data-feature="AI卡通定制" data-icon="ri-collage-line" data-bg="bg-indigo-100" data-color="text-indigo-500" data-url="/diantu.html">
+                            <span>AI卡通定制</span>
+                        </label>
+                        <label class="feature-checkbox-item">
+                            <input type="checkbox" data-feature="图片改尺寸" data-icon="ri-aspect-ratio-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/image-resizer.html">
+                            <span>图片改尺寸</span>
+                        </label>
+                        <label class="feature-checkbox-item">
+                            <input type="checkbox" data-feature="图像裁剪" data-icon="ri-crop-line" data-bg="bg-teal-100" data-color="text-teal-500" data-url="/image-crop.html">
+                            <span>图像裁剪</span>
                         </label>
                     </div>
                 </div>
@@ -1486,12 +1685,13 @@
                         <span>模特换肤</span>
                         </label>
                         <label class="feature-checkbox-item">
-                            <input type="checkbox" data-feature="模拟试衣" data-icon="ri-t-shirt-line" data-bg="bg-indigo-100" data-color="text-indigo-500" data-url="/clothing-simulation.html">
-                        <span>模拟试衣</span>
-                        </label>
-                        <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="智能服饰分割" data-icon="ri-scissors-cut-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/clothing-segmentation.html">
                         <span>智能服饰分割</span>
+                        </label>
+                        <!-- 以下功能尚未正式上线，暂不出现在自定义快捷入口里
+                        <label class="feature-checkbox-item">
+                            <input type="checkbox" data-feature="模拟试衣" data-icon="ri-t-shirt-line" data-bg="bg-indigo-100" data-color="text-indigo-500" data-url="/clothing-simulation.html">
+                        <span>模拟试衣</span>
                         </label>
                         <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="智能虚拟模特试穿" data-icon="ri-t-shirt-2-line" data-bg="bg-pink-100" data-color="text-pink-500" data-url="/virtual-model">
@@ -1501,6 +1701,7 @@
                             <input type="checkbox" data-feature="鞋靴虚拟试穿" data-icon="ri-footprint-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/virtual-model-shoes.html">
                         <span>鞋靴虚拟试穿</span>
                         </label>
+                        -->
                     </div>
                 </div>
                 
@@ -1542,12 +1743,16 @@
                         <span>多图转视频</span>
                         </label>
                         <label class="feature-checkbox-item">
+                            <input type="checkbox" data-feature="AI视频编辑" data-icon="ri-video-edit-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/ai-video-editor.html">
+                        <span>AI视频编辑</span>
+                        </label>
+                        <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="视频风格重绘" data-icon="ri-paint-brush-line" data-bg="bg-yellow-100" data-color="text-yellow-500" data-url="/video-style-repaint.html">
                         <span>视频风格重绘</span>
                         </label>
                         <label class="feature-checkbox-item">
-                            <input type="checkbox" data-feature="视频数字人" data-icon="ri-user-voice-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/digital-human-video.html">
-                        <span>视频数字人</span>
+                            <input type="checkbox" data-feature="视频口型替换" data-icon="ri-user-voice-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/digital-human-video.html">
+                        <span>视频口型替换</span>
                         </label>
                         <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="视频去除字幕" data-icon="ri-eraser-line" data-bg="bg-red-100" data-color="text-red-500" data-url="/video-subtitle-remover.html">
@@ -1639,7 +1844,7 @@
         <div class="mb-10">
             <h2 class="text-2xl font-bold mb-6">热门功能</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                <!-- 模特试衣 -->
+                <!-- 模特试衣卡片已暂时下线，保留代码方便以后恢复
                 <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/clothing-simulation.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
                         <img src="/public/images/clothing/before-after-model.jpg" onerror="this.src='https://picsum.photos/400/300?random=1'; console.log('请将图片放置到 /public/images/clothing/before-after-model.jpg 路径');" class="h-full w-full object-cover" alt="模特试衣">
@@ -1654,11 +1859,18 @@
                         <p class="text-sm text-gray-600 text-center">智能试衣，平铺图秒变上身效果，让你的服装瞬间焕发魅力！</p>
                     </div>
                 </div>
-                
+                -->
                 <!-- 图像智能消除 -->
                 <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-removal.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/Intelligent elimination.png" class="h-full w-full object-cover" alt="图像智能消除">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/image-removal-before.png" onerror="this.src='https://picsum.photos/400/300?random=18'; console.log('请将图片放置到 /public/images/clothing/image-removal-before.png 路径');" class="h-full w-full object-cover" alt="图像智能消除-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/image-removal-after.png" onerror="this.src='https://picsum.photos/400/300?random=19'; console.log('请将图片放置到 /public/images/clothing/image-removal-after.png 路径');" class="h-full w-full object-cover" alt="图像智能消除-效果图">
+                            </div>
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-center mb-2">
@@ -1671,10 +1883,63 @@
                     </div>
                 </div>
                 
+                <!-- 图片翻译 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/translate')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/image-translation-before.png" onerror="this.src='https://picsum.photos/400/300?random=20'; console.log('请将图片放置到 /public/images/clothing/image-translation-before.png 路径');" class="h-full w-full object-cover" alt="图片翻译-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/image-translation-after.png" onerror="this.src='https://picsum.photos/400/300?random=21'; console.log('请将图片放置到 /public/images/clothing/image-translation-after.png 路径');" class="h-full w-full object-cover" alt="图片翻译-效果图">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-orange-100 rounded-lg mr-2">
+                                <i class="ri-translate-2 text-lg text-orange-500"></i>
+                            </div>
+                            <h3 class="font-semibold">图片翻译</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">上传图片，AI自动识别并翻译内容，支持多语言互译</p>
+                    </div>
+                </div>
+                
+                <!-- 智能抠图 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/cutout')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/cutout-before.png" onerror="this.src='https://picsum.photos/400/300?random=22'; console.log('请将图片放置到 /public/images/clothing/cutout-before.png 路径');" class="h-full w-full object-cover" alt="智能抠图-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/cutout-after.png" onerror="this.src='https://picsum.photos/400/300?random=23'; console.log('请将图片放置到 /public/images/clothing/cutout-after.png 路径');" class="h-full w-full object-cover" alt="智能抠图-效果图">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-orange-100 rounded-lg mr-2">
+                                <i class="ri-image-edit-line text-lg text-orange-500"></i>
+                            </div>
+                            <h3 class="font-semibold">智能抠图</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">智能抠图，一键替换商品背景，突显产品特色</p>
+                    </div>
+                </div>
+                
                 <!-- AI换模特 -->
                 <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/model-skin-changer.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/AI Changing Models.png" onerror="this.src='https://picsum.photos/400/300?random=2'; console.log('图片加载失败');" class="h-full w-full object-cover" alt="AI换模特">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/model-changer-before.png" onerror="this.src='https://picsum.photos/400/300?random=2'; console.log('请将图片放置到 /public/images/clothing/model-changer-before.png 路径');" class="h-full w-full object-cover" alt="AI换模特-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/model-changer-after.png" onerror="this.src='https://picsum.photos/400/300?random=3'; console.log('请将图片放置到 /public/images/clothing/model-changer-after.png 路径');" class="h-full w-full object-cover" alt="AI换模特-效果图">
+                            </div>
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-center mb-2">
@@ -1703,19 +1968,152 @@
                     </div>
                 </div>
                 
-                <!-- 图片翻译 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/translate')">
+                <!-- 场景图生成 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/scene-generator')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/Image translation.png" onerror="this.src='https://picsum.photos/400/300?random=4'; console.log('图片加载失败');" class="h-full w-full object-cover" alt="图片翻译">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/scene-generator-before.png" onerror="this.src='https://picsum.photos/400/300?random=8'; console.log('请将图片放置到 /public/images/clothing/scene-generator-before.png 路径');" class="h-full w-full object-cover" alt="场景图生成-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/scene-generator-after.png" onerror="this.src='https://picsum.photos/400/300?random=9'; console.log('请将图片放置到 /public/images/clothing/scene-generator-after.png 路径');" class="h-full w-full object-cover" alt="场景图生成-效果图">
+                            </div>
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-center mb-2">
-                            <div class="w-8 h-8 flex items-center justify-center bg-orange-100 rounded-lg mr-2">
-                                <i class="ri-translate-2 text-lg text-orange-500"></i>
+                            <div class="w-8 h-8 flex items-center justify-center bg-emerald-100 rounded-lg mr-2">
+                                <i class="ri-landscape-line text-lg text-emerald-500"></i>
                             </div>
-                            <h3 class="font-semibold">图片翻译</h3>
+                            <h3 class="font-semibold">场景图生成</h3>
                         </div>
-                        <p class="text-sm text-gray-600 text-center">上传图片，AI自动识别并翻译内容，支持多语言互译</p>
+                        <p class="text-sm text-gray-600 text-center">上传商品图，AI智能生成多种场景背景图</p>
+                    </div>
+                </div>
+                
+                <!-- 模糊图片变清晰 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-sharpen.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/image-sharpen-before.png" onerror="this.src='https://picsum.photos/400/300?random=10'; console.log('请将图片放置到 /public/images/clothing/image-sharpen-before.png 路径');" class="h-full w-full object-cover" alt="模糊图片变清晰-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/image-sharpen-after.png" onerror="this.src='https://picsum.photos/400/300?random=11'; console.log('请将图片放置到 /public/images/clothing/image-sharpen-after.png 路径');" class="h-full w-full object-cover" alt="模糊图片变清晰-效果图">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-pink-100 rounded-lg mr-2">
+                                <i class="ri-focus-2-line text-lg text-pink-500"></i>
+                            </div>
+                            <h3 class="font-semibold">模糊图片变清晰</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">模糊图片一键变清晰，提升图像质量</p>
+                    </div>
+                </div>
+                
+                <!-- 图像高清放大 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-upscaler.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <img src="/public/images/clothing/image-upscaler-comparison.png" onerror="this.src='https://picsum.photos/800/300?random=14'; console.log('请将图片放置到 /public/images/clothing/image-upscaler-comparison.png 路径');" class="h-full w-full object-cover" alt="图像高清放大-前后对比">
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-purple-100 rounded-lg mr-2">
+                                <i class="ri-zoom-in-line text-lg text-purple-500"></i>
+                            </div>
+                            <h3 class="font-semibold">图像高清放大</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">AI智能放大图片，提升分辨率，保持清晰度</p>
+                    </div>
+                </div>
+                
+                <!-- 智能扩图 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-expansion.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/image-expansion-before.png" onerror="this.src='https://picsum.photos/400/300?random=12'; console.log('请将图片放置到 /public/images/clothing/image-expansion-before.png 路径');" class="h-full w-full object-cover" alt="智能扩图-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/image-expansion-after.png" onerror="this.src='https://picsum.photos/400/300?random=13'; console.log('请将图片放置到 /public/images/clothing/image-expansion-after.png 路径');" class="h-full w-full object-cover" alt="智能扩图-效果图">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-red-100 rounded-lg mr-2">
+                                <i class="ri-crop-line text-lg text-red-500"></i>
+                            </div>
+                            <h3 class="font-semibold">智能扩图</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">无缝扩展图像边界，保持自然过渡和高质量效果</p>
+                    </div>
+                </div>
+                
+                <!-- 视频去除字幕 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/video-subtitle-remover.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <img src="/public/images/clothing/video-subtitle-removal.png" onerror="this.src='https://picsum.photos/400/300?random=4'; console.log('请将图片放置到 /public/images/clothing/video-subtitle-removal.png 路径');" class="h-full w-full object-cover" alt="视频去除字幕">
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-red-100 rounded-lg mr-2">
+                                <i class="ri-movie-line text-lg text-red-500"></i>
+                            </div>
+                            <h3 class="font-semibold">视频去除字幕</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">一键去除视频中的硬字幕，让视频更加清爽专业</p>
+                    </div>
+                </div>
+                
+                <!-- 文生视频 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/text-to-video.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <img src="/public/images/clothing/wensheng.png" onerror="this.src='https://picsum.photos/400/300?random=8'; console.log('请将图片放置到 /public/images/clothing/wensheng.png 路径');" class="h-full w-full object-cover" alt="文生视频">
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-indigo-100 rounded-lg mr-2">
+                                <i class="ri-movie-2-line text-lg text-indigo-500"></i>
+                            </div>
+                            <h3 class="font-semibold">文生视频</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">输入文本描述，AI自动生成精美视频内容</p>
+                    </div>
+                </div>
+                
+                <!-- 图生视频 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-to-video.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <img src="/public/images/clothing/image-to-video.png" onerror="this.src='https://picsum.photos/400/300?random=7'; console.log('请将图片放置到 /public/images/clothing/image-to-video.png 路径');" class="h-full w-full object-cover" alt="图生视频">
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-teal-100 rounded-lg mr-2">
+                                <i class="ri-film-line text-lg text-teal-500"></i>
+                            </div>
+                            <h3 class="font-semibold">图生视频</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">一键将静态图片转换为动态视频，赋予照片生命力</p>
+                    </div>
+                </div>
+                
+                <!-- 视频风格重绘 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/video-style-repaint.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <img src="/public/images/clothing/video-style-transfer.png" onerror="this.src='https://picsum.photos/400/300?random=6'; console.log('请将图片放置到 /public/images/clothing/video-style-transfer.png 路径');" class="h-full w-full object-cover" alt="视频风格重绘">
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-purple-100 rounded-lg mr-2">
+                                <i class="ri-paint-brush-line text-lg text-purple-500"></i>
+                            </div>
+                            <h3 class="font-semibold">视频风格重绘</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">将普通视频转换为艺术风格，打造独特视觉效果</p>
                     </div>
                 </div>
                 
@@ -1732,22 +2130,6 @@
                             <h3 class="font-semibold">文生图片</h3>
                         </div>
                         <p class="text-sm text-gray-600 text-center">输入文本描述，AI自动生成精美图片内容</p>
-                    </div>
-                </div>
-                
-                <!-- 智能扩图 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-expansion.html')">
-                    <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/kuotu.png" onerror="this.src='https://picsum.photos/400/300?random=10'; console.log('图片加载失败');" class="h-full w-full object-cover" alt="智能扩图">
-                    </div>
-                    <div class="p-4">
-                        <div class="flex items-center justify-center mb-2">
-                            <div class="w-8 h-8 flex items-center justify-center bg-red-100 rounded-lg mr-2">
-                                <i class="ri-crop-line text-lg text-red-500"></i>
-                            </div>
-                            <h3 class="font-semibold">智能扩图</h3>
-                        </div>
-                        <p class="text-sm text-gray-600 text-center">无缝扩展图像边界，保持自然过渡和高质量效果</p>
                     </div>
                 </div>
                 
@@ -1770,7 +2152,14 @@
                 <!-- 全局风格化 -->
                 <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/global-style.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/qjfgh.png" onerror="this.src='https://picsum.photos/400/300?random=12'; console.log('图片加载失败');" class="h-full w-full object-cover" alt="全局风格化">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/global-style-before.png" onerror="this.src='https://picsum.photos/400/300?random=14'; console.log('请将图片放置到 /public/images/clothing/global-style-before.png 路径');" class="h-full w-full object-cover" alt="全局风格化-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/global-style-after.png" onerror="this.src='https://picsum.photos/400/300?random=15'; console.log('请将图片放置到 /public/images/clothing/global-style-after.png 路径');" class="h-full w-full object-cover" alt="全局风格化-效果图">
+                            </div>
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-center mb-2">
@@ -1780,22 +2169,6 @@
                             <h3 class="font-semibold">全局风格化</h3>
                         </div>
                         <p class="text-sm text-gray-600 text-center">一键转换图像风格，多种艺术效果可选</p>
-                    </div>
-                </div>
-                
-                <!-- 商品换背景 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/cutout')">
-                    <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/huanbeijing.png" onerror="this.src='https://picsum.photos/400/300?random=13'; console.log('图片加载失败');" class="h-full w-full object-cover" alt="商品换背景">
-                    </div>
-                    <div class="p-4">
-                        <div class="flex items-center justify-center mb-2">
-                            <div class="w-8 h-8 flex items-center justify-center bg-orange-100 rounded-lg mr-2">
-                                <i class="ri-image-edit-line text-lg text-orange-500"></i>
-                            </div>
-                            <h3 class="font-semibold">商品换背景</h3>
-                        </div>
-                        <p class="text-sm text-gray-600 text-center">智能抠图，一键替换商品背景，突显产品特色</p>
                     </div>
                 </div>
                 
@@ -1818,7 +2191,14 @@
                 <!-- 指令编辑 -->
                 <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/prompt-editor.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/AIzhiling.png" onerror="this.src='https://picsum.photos/400/300?random=15'; console.log('图片加载失败');" class="h-full w-full object-cover" alt="指令编辑">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/prompt-editor-before.png" onerror="this.src='https://picsum.photos/400/300?random=16'; console.log('请将图片放置到 /public/images/clothing/prompt-editor-before.png 路径');" class="h-full w-full object-cover" alt="指令编辑-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/prompt-editor-after.png" onerror="this.src='https://picsum.photos/400/300?random=17'; console.log('请将图片放置到 /public/images/clothing/prompt-editor-after.png 路径');" class="h-full w-full object-cover" alt="指令编辑-效果图">
+                            </div>
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-center mb-2">
@@ -1831,26 +2211,17 @@
                     </div>
                 </div>
                 
-                <!-- 模糊图片变清晰 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-sharpen.html')">
-                    <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/Blurred image.png" class="h-full w-full object-cover" alt="模糊图片变清晰">
-                    </div>
-                    <div class="p-4">
-                        <div class="flex items-center justify-center mb-2">
-                            <div class="w-8 h-8 flex items-center justify-center bg-pink-100 rounded-lg mr-2">
-                                <i class="ri-focus-2-line text-lg text-pink-500"></i>
-                            </div>
-                            <h3 class="font-semibold">模糊图片变清晰</h3>
-                        </div>
-                        <p class="text-sm text-gray-600 text-center">模糊图片一键变清晰，提升图像质量</p>
-                    </div>
-                </div>
-                
                 <!-- 图像上色 -->
                 <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-colorization.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/Image coloring.png" class="h-full w-full object-cover" alt="图像上色">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/image-colorization-before.png" onerror="this.src='https://picsum.photos/400/300?random=18'; console.log('请将图片放置到 /public/images/clothing/image-colorization-before.png 路径');" class="h-full w-full object-cover" alt="图像上色-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/image-colorization-after.png" onerror="this.src='https://picsum.photos/400/300?random=19'; console.log('请将图片放置到 /public/images/clothing/image-colorization-after.png 路径');" class="h-full w-full object-cover" alt="图像上色-效果图">
+                            </div>
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-center mb-2">
@@ -1863,30 +2234,72 @@
                     </div>
                 </div>
                 
-                <!-- 文生视频 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/text-to-video.html')">
+                <!-- AI卡通定制 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/diantu.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/wensheng.png" onerror="this.src='https://picsum.photos/400/300?random=8'; console.log('请将图片放置到 /public/images/clothing/wensheng.png 路径');" class="h-full w-full object-cover" alt="文生视频">
+                        <div class="grid grid-cols-2 gap-1 h-full w-full">
+                            <img src="/public/images/clothing/diantu-1.png" onerror="this.src='https://picsum.photos/400/300?random=16'; console.log('请将图片放置到 /public/images/clothing/diantu-1.png 路径');" class="h-full w-full object-cover" alt="AI卡通定制示例1">
+                            <img src="/public/images/clothing/diantu-2.png" onerror="this.src='https://picsum.photos/400/300?random=17'; console.log('请将图片放置到 /public/images/clothing/diantu-2.png 路径');" class="h-full w-full object-cover" alt="AI卡通定制示例2">
+                        </div>
                     </div>
                     <div class="p-4">
                         <div class="flex items-center justify-center mb-2">
                             <div class="w-8 h-8 flex items-center justify-center bg-indigo-100 rounded-lg mr-2">
-                                <i class="ri-movie-2-line text-lg text-indigo-500"></i>
+                                <i class="ri-collage-line text-lg text-indigo-500"></i>
                             </div>
-                            <h3 class="font-semibold">文生视频</h3>
+                            <h3 class="font-semibold">AI卡通定制</h3>
                         </div>
-                        <p class="text-sm text-gray-600 text-center">输入文本描述，AI自动生成精美视频内容</p>
+                        <p class="text-sm text-gray-600 text-center">上传图片，AI智能生成个性化卡通形象</p>
+                    </div>
+                </div>
+                
+                <!-- 视频口型替换 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/digital-human-video.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <img src="/public/images/clothing/digital-human-video.png" onerror="this.src='https://picsum.photos/400/300?random=18'; console.log('请将图片放置到 /public/images/clothing/digital-human-video.png 路径');" class="h-full w-full object-cover" alt="视频口型替换">
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-purple-100 rounded-lg mr-2">
+                                <i class="ri-user-voice-line text-lg text-purple-500"></i>
+                            </div>
+                            <h3 class="font-semibold">视频口型替换</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">上传视频和音频，AI智能替换口型，生成说话视频</p>
+                    </div>
+                </div>
+                
+                <!-- 多图转视频 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/multi-image-to-video.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <img src="/public/images/clothing/multi-image-to-video.png" onerror="this.src='https://picsum.photos/400/300?random=19'; console.log('请将图片放置到 /public/images/clothing/multi-image-to-video.png 路径');" class="h-full w-full object-cover" alt="多图转视频">
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-green-100 rounded-lg mr-2">
+                                <i class="ri-film-line text-lg text-green-500"></i>
+                            </div>
+                            <h3 class="font-semibold">多图转视频</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">上传多张图片，AI智能生成流畅视频，支持多种转场效果</p>
                     </div>
                 </div>
             </div>
         </div>
         
         <!-- 最流行部分 -->
-        <div>
-            <h2 class="text-2xl font-bold mb-6">亚马逊助手</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+        <div class="amazon-assistant-container">
+            <div class="amazon-assistant-header">
+                <h2 class="text-2xl font-bold mb-2">亚马逊助手</h2>
+                <p class="text-gray-600 mb-4">横向滑动查看更多功能</p>
+            </div>
+            <div class="amazon-assistant-wrapper">
+                <button class="scroll-button left">
+                    <i class="ri-arrow-left-s-line text-xl text-gray-600"></i>
+                </button>
+                <div class="amazon-assistant-content">
                 <!-- 亚马逊搜索词 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-search-term.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-search-term.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-blue-100 rounded-md flex items-center justify-center text-blue-600">
@@ -1899,7 +2312,7 @@
                 </div>
                 
                 <!-- 亚马逊Listing优化 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-listing.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-listing.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-purple-100 rounded-md flex items-center justify-center text-purple-600">
@@ -1912,7 +2325,7 @@
                 </div>
                 
                 <!-- 亚马逊评论分析 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-review-analysis.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-review-analysis.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-red-100 rounded-md flex items-center justify-center text-red-600">
@@ -1925,7 +2338,7 @@
                 </div>
                 
                 <!-- 消费者洞察 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-consumer-insights.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-consumer-insights.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-green-100 rounded-md flex items-center justify-center text-green-600">
@@ -1938,7 +2351,7 @@
                 </div>
                 
                 <!-- 客户邮件回复 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-customer-email.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-customer-email.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-blue-100 rounded-md flex items-center justify-center text-blue-600">
@@ -1951,7 +2364,7 @@
                 </div>
                 
                 <!-- FBA索赔邮件 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/fba-claim-email.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/fba-claim-email.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-amber-100 rounded-md flex items-center justify-center text-amber-600">
@@ -1964,7 +2377,7 @@
                 </div>
                 
                 <!-- 评论生成 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-review-generator.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-review-generator.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-rose-100 rounded-md flex items-center justify-center text-rose-600">
@@ -1977,7 +2390,7 @@
                 </div>
                 
                 <!-- 评论回复 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-review-response.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-review-response.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-teal-100 rounded-md flex items-center justify-center text-teal-600">
@@ -1990,7 +2403,7 @@
                 </div>
                 
                 <!-- 品牌起名 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-brand-naming.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-brand-naming.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-orange-100 rounded-md flex items-center justify-center text-orange-600">
@@ -2003,7 +2416,7 @@
                 </div>
                 
                 <!-- 创建Post -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-post-creator.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-post-creator.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-indigo-100 rounded-md flex items-center justify-center text-indigo-600">
@@ -2016,7 +2429,7 @@
                 </div>
                 
                 <!-- 广告视频脚本 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-video-script.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-video-script.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-red-100 rounded-md flex items-center justify-center text-red-600">
@@ -2029,7 +2442,7 @@
                 </div>
                 
                 <!-- 产品对比 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/product-comparison.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/product-comparison.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-sky-100 rounded-md flex items-center justify-center text-sky-600">
@@ -2042,7 +2455,7 @@
                 </div>
                 
                 <!-- 品牌信息收集和总结 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-brand-info.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-brand-info.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-lime-100 rounded-md flex items-center justify-center text-lime-600">
@@ -2055,7 +2468,7 @@
                 </div>
                 
                 <!-- 选品的改款分析和建议 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/product-improvement-analysis.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/product-improvement-analysis.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-violet-100 rounded-md flex items-center justify-center text-violet-600">
@@ -2068,7 +2481,7 @@
                 </div>
                 
                 <!-- 亚马逊关键词推荐 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-keyword-recommender.html')">
+                    <div class="amazon-assistant-card feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-keyword-recommender.html')">
                     <div class="p-6">
                         <div class="flex items-center justify-center h-14 mb-4">
                             <div class="w-12 h-12 bg-cyan-100 rounded-md flex items-center justify-center text-cyan-600">
@@ -2079,20 +2492,13 @@
                         <p class="text-sm text-gray-600 text-center">智能推荐高流量、相关性强的亚马逊搜索关键词</p>
                     </div>
                 </div>
-                
-                <!-- 亚马逊客服case内容 -->
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/amazon-case-creator.html')">
-                    <div class="p-6">
-                        <div class="flex items-center justify-center h-14 mb-4">
-                            <div class="w-12 h-12 bg-fuchsia-100 rounded-md flex items-center justify-center text-fuchsia-600">
-                                <i class="ri-customer-service-2-line text-2xl"></i>
                             </div>
+                <button class="scroll-button right">
+                    <i class="ri-arrow-right-s-line text-xl text-gray-600"></i>
+                </button>
                         </div>
-                        <h3 class="font-semibold text-center mb-3">客服Case内容</h3>
-                        <p class="text-sm text-gray-600 text-center">生成专业亚马逊客服案例回复，解决常见售后问题</p>
-                    </div>
-                </div>
-            </div>
+            
+                <!-- 滚动指示器已移除 -->
         </div>
     </div>
 
@@ -2118,7 +2524,9 @@
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-colorization.html')" class="mobile-feature-item">图像上色</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/local-redraw.html')" class="mobile-feature-item">局部重绘</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/global-style.html')" class="mobile-feature-item">全局风格化</a>
-                        <a onclick="checkAuthAndRedirect('/diantu.html')" class="mobile-feature-item">垫图</a>
+                        <a onclick="checkAuthAndRedirect('/diantu.html')" class="mobile-feature-item">AI卡通定制</a>
+                        <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-resizer.html')" class="mobile-feature-item">图片改尺寸</a>
+                        <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-crop.html')" class="mobile-feature-item">图像裁剪</a>
                     </div>
                 </div>
                 
@@ -2127,10 +2535,12 @@
                     <h4 class="mobile-category-title">模特与服饰</h4>
                     <div class="mobile-feature-list">
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/model-skin-changer.html')" class="mobile-feature-item">模特换肤</a>
-                        <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-simulation.html')" class="mobile-feature-item">模拟试衣</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-segmentation.html')" class="mobile-feature-item">智能服饰分割</a>
+                        <!-- 以下功能尚未正式上线，暂不在移动端功能列表中展示
+                        <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-simulation.html')" class="mobile-feature-item">模拟试衣</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model')" class="mobile-feature-item">智能虚拟模特试穿</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model-shoes.html')" class="mobile-feature-item">鞋靴虚拟试穿</a>
+                        -->
                     </div>
                 </div>
                 
@@ -2150,8 +2560,9 @@
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/text-to-video.html')" class="mobile-feature-item">文生视频</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/image-to-video.html')" class="mobile-feature-item">图生视频</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/multi-image-to-video.html')" class="mobile-feature-item">多图转视频</a>
+                        <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/ai-video-editor.html')" class="mobile-feature-item">AI视频编辑</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/video-style-repaint.html')" class="mobile-feature-item">视频风格重绘</a>
-                        <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/digital-human-video.html')" class="mobile-feature-item">视频数字人</a>
+                        <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/digital-human-video.html')" class="mobile-feature-item">视频口型替换</a>
                         <a href="javascript:void(0)" onclick="checkAuthAndRedirect('/video-subtitle-remover.html')" class="mobile-feature-item">视频去除字幕</a>
                     </div>
                 </div>
@@ -2194,6 +2605,87 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // 广告条相关功能
+            const banner = document.getElementById('promo-banner');
+            const bannerImg = document.getElementById('promo-banner-img');
+            const bannerLink = document.getElementById('banner-link');
+            const closeBtn = document.getElementById('close-banner');
+            const body = document.body;
+            
+            // 广告点击事件 - 跳转到新的网页
+            if (bannerLink) {
+                bannerLink.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    // 跳转到促销活动页面
+                    window.open('/promo-page.html', '_blank');
+                });
+            }
+            
+            // 检查广告图片是否存在并显示广告条
+            function checkAndShowBanner() {
+                // 创建一个新的Image对象来检查图片是否存在
+                const testImg = new Image();
+                testImg.onload = function() {
+                    // 图片存在，显示广告条
+                    console.log("广告图片加载成功，显示广告条");
+                    banner.style.display = 'block';
+                    
+                    // 添加渐入效果
+                    setTimeout(function() {
+                        banner.style.opacity = '1';
+                        // 添加banner类，使页面布局适应广告条
+                        body.classList.add('has-banner');
+                    }, 10);
+                };
+                
+                testImg.onerror = function() {
+                    // 图片不存在，保持广告条隐藏
+                    console.log("广告图片不存在，隐藏广告条");
+                    hideBanner(true);
+                };
+                
+                // 设置图片源以触发加载
+                testImg.src = bannerImg.src;
+            }
+            
+            // 隐藏广告条函数
+            function hideBanner(immediate = false) {
+                if (immediate) {
+                    // 立即隐藏，不使用动画
+                    banner.style.display = 'none';
+                    body.classList.remove('has-banner');
+                } else {
+                    // 添加过渡效果
+                    banner.style.opacity = '0';
+                    banner.style.height = '0';
+                    
+                    // 移除body上的banner类，让页面恢复正常布局
+                    body.classList.remove('has-banner');
+                    
+                    // 延迟后完全隐藏广告条
+                    setTimeout(function() {
+                        banner.style.display = 'none';
+                        
+                        // 记录关闭时间
+                        localStorage.setItem('promoBannerClosed', new Date().getTime());
+                    }, 300);
+                }
+            }
+            
+            // 将隐藏函数设为全局函数以供img的onerror事件使用
+            window.hideBanner = hideBanner;
+            
+            // 广告条关闭按钮事件
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function(e) {
+                    e.stopPropagation(); // 阻止事件冒泡，避免触发广告图片的点击事件
+                    hideBanner();
+                });
+            }
+            
+            // 检查并显示广告条
+            checkAndShowBanner();
+            
             // === 侧边栏折叠/展开逻辑 ===
             const sidebarToggleBtn = document.getElementById('sidebar-toggle-btn');
             const bodyEl = document.body;
@@ -3062,9 +3554,41 @@
                 }, 500);
             }
         }
+        
+        // 添加亚马逊助手横向滚动效果
+document.addEventListener('DOMContentLoaded', function() {
+    const scrollContent = document.querySelector('.amazon-assistant-content');
+    const leftButton = document.querySelector('.scroll-button.left');
+    const rightButton = document.querySelector('.scroll-button.right');
+    
+    if (scrollContent) {
+        // 左右滚动按钮功能
+        if (leftButton && rightButton) {
+            // 左滚动按钮
+            leftButton.addEventListener('click', function() {
+                // 滚动一个卡片的宽度
+                const cardWidth = document.querySelector('.amazon-assistant-card').offsetWidth + 16; // 卡片宽度 + margin
+                scrollContent.scrollBy({
+                    left: -cardWidth,
+                    behavior: 'smooth'
+                });
+            });
+            
+            // 右滚动按钮
+            rightButton.addEventListener('click', function() {
+                // 滚动一个卡片的宽度
+                const cardWidth = document.querySelector('.amazon-assistant-card').offsetWidth + 16; // 卡片宽度 + margin
+                scrollContent.scrollBy({
+                    left: cardWidth,
+                    behavior: 'smooth'
+                });
+            });
+        }
+    }
+});
     </script>
 
-    <!-- 客服组件容器 -->
+    <!-- 客服组件（已停用，保留代码备份）
     <div id="customer-service-component"></div>
     
     <script>
@@ -3150,6 +3674,69 @@
                 loadCustomerServiceForIndex();
             }, 500);
         }
+    </script>
+    -->
+
+    <!-- Salesmartly 在线客服脚本 -->
+    <script src="https://plugin-code.salesmartly.com/js/project_552306_569804_1764308244.js"></script>
+
+    <!-- 微信按钮兜底注入（确保首页/home页一定出现） -->
+    <script>
+        (function() {
+            function ensureBtn() {
+                // 强制隐藏自家客服按钮（仅保留Salesmartly）
+                var hideCss = '#cs-float-button,#cs-chat-window,#cs-unread-badge{display:none!important;}';
+                var style = document.createElement('style');
+                style.innerHTML = hideCss;
+                document.head.appendChild(style);
+
+                // 触发组件加载
+                if (typeof window.loadCustomerService === 'function') {
+                    window.loadCustomerService();
+                }
+                // 兜底创建
+                if (typeof window.ensureWeChatButton === 'function') {
+                    window.ensureWeChatButton();
+                    return;
+                }
+                // 最简兜底：直接插入按钮与二维码
+                if (!document.getElementById('cs-wechat-button')) {
+                    var btn = document.createElement('button');
+                    btn.id = 'cs-wechat-button';
+                    btn.style.cssText = 'position:fixed;bottom:90px;right:20px;width:60px;height:60px;border:none;border-radius:50%;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,0.2);z-index:10001;background:linear-gradient(135deg,#00c853 0%,#00b248 100%);color:#fff;font-size:24px;';
+                    btn.innerHTML = '<i class="ri-wechat-fill"></i>';
+                    btn.onclick = function() {
+                        var qr = document.getElementById('cs-wechat-qr');
+                        if (!qr) return;
+                        qr.style.display = qr.style.display === 'block' ? 'none' : 'block';
+                    };
+                    document.body.appendChild(btn);
+                }
+                if (!document.getElementById('cs-wechat-qr')) {
+                    var qr = document.createElement('div');
+                    qr.id = 'cs-wechat-qr';
+                    qr.style.cssText = 'position:fixed;bottom:170px;right:20px;width:180px;padding:12px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.2);z-index:10000;display:none;text-align:center;border:1px solid #e0e0e0;';
+                    qr.innerHTML = '<img src="/public/images/wechat-qr.jpg" alt="微信二维码" style="width:150px;height:150px;object-fit:contain;border-radius:8px;"><p style="margin:8px 0 0;font-size:13px;color:#333;">微信扫码联系客服</p>';
+                    document.body.appendChild(qr);
+                }
+                document.addEventListener('click', function(e) {
+                    var qr = document.getElementById('cs-wechat-qr');
+                    var btn = document.getElementById('cs-wechat-button');
+                    if (!qr || !btn) return;
+                    if (!qr.contains(e.target) && !btn.contains(e.target)) {
+                        qr.style.display = 'none';
+                    }
+                });
+            }
+            // DOM 就绪与延时兜底
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    setTimeout(ensureBtn, 300);
+                });
+            } else {
+                setTimeout(ensureBtn, 300);
+            }
+        })();
     </script>
 </body>
 </html>
