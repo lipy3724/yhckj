@@ -1465,13 +1465,12 @@
                             <div>
                                 <h3 class="text-sm font-semibold text-gray-900 mb-2 pb-1 border-b model-clothing">模特与服饰</h3>
                                 <ul class="space-y-1">
-                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/model-skin-changer.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">模特换肤</a></li>
-                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-segmentation.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">智能服饰分割</a></li>
-                                    <!-- 以下功能尚未正式上线，临时在菜单中隐藏
-                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-simulation.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">模拟试衣</a></li>
-                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">智能虚拟模特试穿</a></li>
-                                    <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model-shoes.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">鞋靴虚拟试穿</a></li>
-                                    -->
+                                <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/model-skin-changer.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">模特换肤</a></li>
+                                <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-segmentation.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">智能服饰分割</a></li>
+                                <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/clothing-simulation.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">模拟试衣</a></li>
+                                <!-- 暂时隐藏智能虚拟模特试穿和鞋靴虚拟试穿 -->
+                                <!-- <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">智能虚拟模特试穿</a></li>
+                                <li><a href="javascript:void(0)" onclick="checkAuthAndRedirect('/virtual-model-shoes.html')" class="block px-2 py-1 text-sm text-gray-700 hover:bg-gray-100 rounded">鞋靴虚拟试穿</a></li> -->
                                 </ul>
                                 
                                 <h3 class="text-sm font-semibold text-gray-900 mt-4 mb-2 pb-1 border-b ai-creation">AI创作</h3>
@@ -1688,20 +1687,19 @@
                             <input type="checkbox" data-feature="智能服饰分割" data-icon="ri-scissors-cut-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/clothing-segmentation.html">
                         <span>智能服饰分割</span>
                         </label>
-                        <!-- 以下功能尚未正式上线，暂不出现在自定义快捷入口里
                         <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="模拟试衣" data-icon="ri-t-shirt-line" data-bg="bg-indigo-100" data-color="text-indigo-500" data-url="/clothing-simulation.html">
                         <span>模拟试衣</span>
                         </label>
-                        <label class="feature-checkbox-item">
+                        <!-- 暂不提供快捷入口 -->
+                        <!-- <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="智能虚拟模特试穿" data-icon="ri-t-shirt-2-line" data-bg="bg-pink-100" data-color="text-pink-500" data-url="/virtual-model">
                         <span>智能虚拟模特试穿</span>
                         </label>
                         <label class="feature-checkbox-item">
                             <input type="checkbox" data-feature="鞋靴虚拟试穿" data-icon="ri-footprint-line" data-bg="bg-purple-100" data-color="text-purple-500" data-url="/virtual-model-shoes.html">
                         <span>鞋靴虚拟试穿</span>
-                        </label>
-                        -->
+                        </label> -->
                     </div>
                 </div>
                 
@@ -1844,22 +1842,6 @@
         <div class="mb-10">
             <h2 class="text-2xl font-bold mb-6">热门功能</h2>
             <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-                <!-- 模特试衣卡片已暂时下线，保留代码方便以后恢复
-                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/clothing-simulation.html')">
-                    <div class="h-48 bg-gray-50 flex items-center justify-center">
-                        <img src="/public/images/clothing/before-after-model.jpg" onerror="this.src='https://picsum.photos/400/300?random=1'; console.log('请将图片放置到 /public/images/clothing/before-after-model.jpg 路径');" class="h-full w-full object-cover" alt="模特试衣">
-                    </div>
-                    <div class="p-4">
-                        <div class="flex items-center justify-center mb-2">
-                            <div class="w-8 h-8 flex items-center justify-center bg-indigo-100 rounded-lg mr-2">
-                                <i class="ri-t-shirt-line text-lg text-indigo-500"></i>
-                            </div>
-                            <h3 class="font-semibold">模特试衣</h3>
-                        </div>
-                        <p class="text-sm text-gray-600 text-center">智能试衣，平铺图秒变上身效果，让你的服装瞬间焕发魅力！</p>
-                    </div>
-                </div>
-                -->
                 <!-- 图像智能消除 -->
                 <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/image-removal.html')">
                     <div class="h-48 bg-gray-50 flex items-center justify-center">
@@ -1988,6 +1970,29 @@
                             <h3 class="font-semibold">场景图生成</h3>
                         </div>
                         <p class="text-sm text-gray-600 text-center">上传商品图，AI智能生成多种场景背景图</p>
+                    </div>
+                </div>
+                
+                <!-- 模拟试衣 -->
+                <div class="feature-card shadow bg-white overflow-hidden rounded-lg cursor-pointer" onclick="checkAuthAndRedirect('/clothing-simulation.html')">
+                    <div class="h-48 bg-gray-50 flex items-center justify-center">
+                        <div class="flex w-full h-full">
+                            <div class="w-1/2 h-full border-r border-gray-200">
+                                <img src="/public/images/clothing/model-tryon-before.png" onerror="this.src='https://picsum.photos/400/300?random=1'; console.log('请将图片放置到 /public/images/clothing/model-tryon-before.png 路径');" class="h-full w-full object-cover" alt="模拟试衣-原图">
+                            </div>
+                            <div class="w-1/2 h-full">
+                                <img src="/public/images/clothing/model-tryon-after.png" onerror="this.src='https://picsum.photos/400/300?random=2'; console.log('请将图片放置到 /public/images/clothing/model-tryon-after.png 路径');" class="h-full w-full object-cover" alt="模拟试衣-效果图">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex items-center justify-center mb-2">
+                            <div class="w-8 h-8 flex items-center justify-center bg-indigo-100 rounded-lg mr-2">
+                                <i class="ri-t-shirt-line text-lg text-indigo-500"></i>
+                            </div>
+                            <h3 class="font-semibold">模拟试衣</h3>
+                        </div>
+                        <p class="text-sm text-gray-600 text-center">智能试衣，平铺图秒变上身效果，让你的服装瞬间焕发魅力！</p>
                     </div>
                 </div>
                 
