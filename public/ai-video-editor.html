@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
+    <title>AI视频编辑 - 萤火AI</title>
+    <script src="/feature-tracker.js"></script>
+    <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        #myiframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        #errorContainer {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            text-align: center;
+            max-width: 80%;
+        }
+        #errorContainer h3 {
+            color: #e53e3e;
+            margin-top: 0;
+        }
+        #errorContainer button {
+            margin-top: 10px;
+            padding: 8px 16px;
+            background-color: #4f46e5;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+    <script>
+        // open sdk 扩展配置 - 初始化为空，稍后从API获取
+        window.INTL_OP_FRAME_SDK_CONFIG = {
+            apiMap: {
+                signature: '/open/api/signature' // 签名接口路径
+            }
+        };
+        
+        // 添加全局错误处理
+        window.onerror = function(message, source, lineno, colno, error) {
+            console.error("全局错误: ", message, "来源:", source, "行号:", lineno, error);
+            showError("页面加载出现问题: " + message);
+            return true;
+        };
+        
+        function showError(message) {
+            var errorContainer = document.getElementById('errorContainer');
+            var errorMessage = document.getElementById('errorMessage');
+            if (errorContainer && errorMessage) {
+                errorMessage.textContent = message;
+                errorContainer.style.display = 'block';
+            } else {
+                alert(message);
+            }
+        }
+    </script>
+    <script src="https://g.alicdn.com/code/npm/@ali/intl-op-frame-sdk/0.1.10/main.min.js" 
+            onerror="showError('SDK加载失败，请检查网络连接')"></script>
+
+    <link rel="icon" href="/images/favicon.png" type="image/png">  <script src="/js/iframe-mobile-guard.js"></script>
+</head>
+<body>
+    <iframe id="myiframe" class="aidc-open-frame" src="" frameborder="0"></iframe>
+    <div id="errorContainer">
+        <h3>出错了</h3>
+        <p id="errorMessage"></p>
+        <button onclick="location.reload()">重新加载</button>
+    </div>
+
+    <script>
+        // 必要的变量设置
+        let iframeEle = document.getElementById("myiframe");
+        let receiveBiz = ""; // 保存业务标识，用于postMessage回应
+        // 添加全局变量保存当前任务ID
+        let currentTaskId = null;
+        // 添加退款状态标记，防止重复退款
+        let hasRequestedRefund = false;
+        // 添加错误提示状态标记，防止重复提示
+        let hasShownErrorAlert = false;
+        // 添加视频消除扣费状态标记，防止重复扣费
+        let hasChargedVideoRemoval = false;
+        // 保存视频消除任务的视频URL，用于判断是否已扣费
+        let videoRemovalTaskUrl = null;
+        // 添加视频翻译扣费状态标记，防止重复扣费
+        let hasChargedVideoTranslation = false;
+        // 保存视频翻译任务的视频URL，用于判断是否已扣费
+        let videoTranslationTaskUrl = null;
+        // 持久化已扣费任务ID（outTaskId优先），防止刷新后重复扣费
+        function loadChargedTasks() {
+            try {
+                return JSON.parse(localStorage.getItem('charged_ai_video_editor_tasks') || '[]');
+            } catch (e) {
+                return [];
+            }
+        }
+        function saveChargedTask(id) {
+            if (!id) return;
+            const list = loadChargedTasks();
+            if (!list.includes(id)) {
+                list.push(id);
+                localStorage.setItem('charged_ai_video_editor_tasks', JSON.stringify(list));
+            }
+        }
+        function isChargedTask(id) {
+            if (!id) return false;
+            const list = loadChargedTasks();
+            return list.includes(id);
+        }
+        // 检查是否是查看历史记录模式（通过URL参数判断）
+        // 如果URL中有 taskId、view=history、from=home 等参数，认为是查看历史记录
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasTaskId = urlParams.get('taskId') !== null;
+        let isViewHistory = urlParams.get('view') === 'history' || 
+                             urlParams.get('from') === 'home' || 
+                             urlParams.get('from') === 'history' ||
+                             hasTaskId;
+        
+        // 记录页面加载时间，用于判断是否是立即收到的任务完成消息（可能是历史记录）
+        const pageLoadTime = Date.now();
+        const HISTORY_CHECK_DELAY = 3000; // 3秒内收到的任务完成消息，可能是历史记录
+        
+        console.log('📋 页面模式检查:', {
+            isViewHistory: isViewHistory,
+            hasTaskId: hasTaskId,
+            view: urlParams.get('view'),
+            from: urlParams.get('from'),
+            taskId: urlParams.get('taskId'),
+            url: window.location.href,
+            pageLoadTime: new Date(pageLoadTime).toISOString()
+        });
+        // 添加视频时长获取函数
+        async function getVideoDurationFromUrl(videoUrl) {
+            return new Promise((resolve, reject) => {
+                const video = document.createElement('video');
+                video.preload = 'metadata';
+                video.onloadedmetadata = () => {
+                    window.URL.revokeObjectURL(video.src);
+                    resolve(video.duration);
+                };
+                video.onerror = () => {
+                    window.URL.revokeObjectURL(video.src);
+                    reject(new Error('无法获取视频时长'));
+                };
+                video.src = videoUrl;
+            });
+        }
+        
+        // 从API获取配置信息
+        async function fetchConfig() {
+            try {
+                const authToken = localStorage.getItem('authToken');
+                if (!authToken) {
+                    console.error('用户未登录，无法获取配置');
+                    alert('请先登录');
+                    window.location.href = '/login.html';
+                    return false;
+                }
+                
+                const response = await fetch('/api/api-configs/ai-video-editor', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`获取配置失败: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                if (result.success && result.data) {
+                    // 保存配置信息
+                    window.AI_VIDEO_EDITOR_CONFIG = result.data;
+                    console.log('成功获取API配置');
+                    return true;
+                } else {
+                    throw new Error('配置数据无效');
+                }
+            } catch (error) {
+                console.error('获取配置失败:', error);
+                alert('获取配置失败，请重试或联系管理员');
+                return false;
+            }
+        }
+        
+        // 获取用户ID
+        async function getUserId() {
+            try {
+                const authToken = localStorage.getItem('authToken');
+                if (!authToken) {
+                    return null;
+                }
+                
+                const response = await fetch('/api/auth/user', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const userData = await response.json();
+                    if (userData.success && userData.data) {
+                        return String(userData.data.id);
+                    }
+                }
+                
+                // 尝试从localStorage获取
+                const userInfo = localStorage.getItem('user');
+                if (userInfo) {
+                    const user = JSON.parse(userInfo);
+                    if (user && user.id) {
+                        return String(user.id);
+                    }
+                }
+                
+                return null;
+            } catch (error) {
+                console.error('获取用户ID失败:', error);
+                return null;
+            }
+        }
+        
+        // 生成签名（根据官方文档的签名规则：timeStamp + userId 进行HMAC-SHA256）
+        async function generateSignature(appKey, timestamp, userId) {
+            try {
+                // 调用后端签名接口（后端使用HMAC-SHA256(secret, timeStamp+userId)）
+                const response = await fetch('/api/ai-video-editor/signature', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': localStorage.getItem('authToken') ? `Bearer ${localStorage.getItem('authToken')}` : ''
+                    },
+                    body: JSON.stringify({
+                        appKey,
+                        timeStamp: timestamp,
+                        userId
+                    })
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    if (result.success && result.data && result.data.sign) {
+                        return result.data.sign;
+                    }
+                }
+                
+                throw new Error('生成签名失败');
+            } catch (error) {
+                console.error('生成签名失败:', error);
+                throw error;
+            }
+        }
+        
+        // 构建编辑器URL并加载
+        async function initializeEditor() {
+            // 首先获取配置
+            const configSuccess = await fetchConfig();
+            if (!configSuccess) {
+                return; // 如果配置获取失败，不继续初始化
+            }
+            
+            // 检查是否为移动设备
+            const isMobile = /Android|iPhone|iPad|iPod|Mobile|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            if (isMobile) {
+                console.log("检测到移动设备，不加载编辑器");
+                return;
+            }
+            
+            try {
+                // 获取用户ID
+                const userId = await getUserId();
+                if (!userId) {
+                    alert('无法获取用户信息，请重新登录');
+                    window.location.href = '/login.html';
+                    return;
+                }
+                
+                // 获取appKey（严格使用后端返回的配置）
+                const appKey = window.AI_VIDEO_EDITOR_CONFIG && window.AI_VIDEO_EDITOR_CONFIG.appKey;
+                if (!appKey) {
+                    alert('配置信息不完整，请联系管理员');
+                    return;
+                }
+                
+                // 生成时间戳
+                const timestamp = Math.floor(Date.now() / 1000); // Unix时间戳（秒）
+                
+                // 生成签名（使用timeStamp+userId）
+                const sign = await generateSignature(appKey, timestamp, userId);
+                
+                // 构建URL参数（根据官方文档，直接在URL中传递参数）
+                // 中文站使用：https://manekenai-editor.aidc-ai.com/video/
+                const urlParams = new URLSearchParams({
+                    ak: appKey,
+                    sign: sign,
+                    userId: userId,
+                    timeStamp: timestamp.toString(),
+                    resource: 'aidge_video_share', // 官方要求固定值
+                    lang: 'zh' // 设置为中文
+                });
+                
+                // AI视频编辑器的iframe URL（中文站）
+                const url = `https://manekenai-editor.aidc-ai.com/video/?${urlParams.toString()}`;
+                
+                console.log('AI视频编辑器URL:', url);
+                
+                // 更新iframe的src
+                iframeEle.src = url;
+                console.log("加载AI视频编辑器，语言：中文");
+            } catch (error) {
+                console.error('初始化AI视频编辑器失败:', error);
+                alert('初始化失败：' + error.message);
+            }
+        }
+        
+        // 跟踪保存状态，防止重复保存
+        let isSaving = false;
+        let lastSavedUrl = null;
+        let lastSaveTime = 0;
+        
+        // 保存视频结果到服务器
+        async function saveVideoResult(data) {
+            try {
+                console.log("开始保存AI视频编辑结果，完整数据:", JSON.stringify(data));
+                
+                // 防止短时间内重复保存
+                const now = Date.now();
+                if (isSaving) {
+                    console.log("已有保存操作进行中，忽略此次请求");
+                    return false;
+                }
+                
+                isSaving = true;
+                
+                // 获取原始视频和处理后的视频URL
+                let originalVideoUrl = null;
+                let processedVideoUrl = null;
+                
+                // 处理AI视频编辑器的数据格式
+                if (typeof data === 'object') {
+                    console.log("检测到对象数据格式");
+                    
+                    // 情况1: 包含videoUrl属性
+                    if (data.videoUrl) {
+                        processedVideoUrl = data.videoUrl;
+                        console.log("从data.videoUrl获取结果URL:", processedVideoUrl);
+                    }
+                    // 情况2: 包含url属性
+                    else if (data.url) {
+                        processedVideoUrl = data.url;
+                        console.log("从data.url获取结果URL:", processedVideoUrl);
+                    }
+                    // 情况3: 检查data.data可能包含的URL
+                    else if (data.data) {
+                        console.log("检测到data.data字段");
+                        const subData = data.data;
+                        
+                        if (typeof subData === 'object') {
+                            if (subData.videoUrl) {
+                                processedVideoUrl = subData.videoUrl;
+                                console.log("从data.data.videoUrl获取结果URL:", processedVideoUrl);
+                            } else if (subData.url) {
+                                processedVideoUrl = subData.url;
+                                console.log("从data.data.url获取结果URL:", processedVideoUrl);
+                            } else if (Array.isArray(subData) && subData.length > 0 && subData[0].url) {
+                                processedVideoUrl = subData[0].url;
+                                console.log("从data.data[0].url获取结果URL:", processedVideoUrl);
+                            }
+                        } else if (typeof subData === 'string' && subData.startsWith('http')) {
+                            processedVideoUrl = subData;
+                            console.log("从data.data字符串获取结果URL:", processedVideoUrl);
+                        }
+                    }
+                }
+                
+                // 检查数组格式
+                if (!processedVideoUrl && Array.isArray(data) && data.length > 0) {
+                    console.log("检测到数组格式数据");
+                    if (data[0] && data[0].url) {
+                        processedVideoUrl = data[0].url;
+                        originalVideoUrl = data[0].originalUrl || data[0].sourceUrl || null;
+                        console.log("从data[0].url获取结果URL:", processedVideoUrl);
+                    } else if (data[0] && typeof data[0] === 'string' && data[0].startsWith('http')) {
+                        processedVideoUrl = data[0];
+                        console.log("从data[0]字符串获取结果URL:", processedVideoUrl);
+                    }
+                }
+                
+                // 检查直接是URL字符串的情况
+                if (!processedVideoUrl && typeof data === 'string' && data.startsWith('http')) {
+                    processedVideoUrl = data;
+                    console.log("从字符串直接获取结果URL:", processedVideoUrl);
+                }
+                
+                if (!processedVideoUrl) {
+                    console.error("提取URL失败，未找到有效的视频URL。数据结构:", JSON.stringify(data));
+                    
+                    // 避免重复显示错误提示
+                    if (!hasShownErrorAlert) {
+                    alert('保存失败：未能提取有效的视频URL');
+                        hasShownErrorAlert = true;
+                    }
+                    
+                    // 调用退款API
+                    if (currentTaskId && !hasRequestedRefund) {
+                        try {
+                            await requestRefund(currentTaskId, '视频数据无效');
+                        } catch (refundError) {
+                            console.error("退款处理失败:", refundError);
+                        }
+                    }
+                    
+                    isSaving = false;
+                    return false;
+                }
+                
+                console.log("最终提取的处理后视频URL:", processedVideoUrl);
+                console.log("提取的原始视频URL:", originalVideoUrl);
+                
+                try {
+                    // 准备要发送的数据
+                    const resultData = {
+                        originalVideoUrl: originalVideoUrl,
+                        processedVideoUrl: processedVideoUrl,
+                        processTime: new Date().toISOString(),
+                        processType: 'AI视频编辑', // 功能类型
+                        description: 'AI视频编辑处理结果'
+                    };
+                    
+                    console.log("准备发送到服务器的数据:", JSON.stringify(resultData));
+                    
+                    // 发送到服务器API
+                    const response = await fetch('/api/save-result', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            // 添加可能的认证信息
+                            'Authorization': localStorage.getItem('authToken') ? `Bearer ${localStorage.getItem('authToken')}` : ''
+                        },
+                        body: JSON.stringify(resultData)
+                    });
+                    
+                    if (!response.ok) {
+                        console.error('服务器响应错误:', response.status, response.statusText);
+                        const errorText = await response.text();
+                        console.error('错误详情:', errorText);
+                        
+                        // 避免重复显示错误提示
+                        if (!hasShownErrorAlert) {
+                        alert('保存失败：服务器响应错误 ' + response.status);
+                            hasShownErrorAlert = true;
+                        }
+                        
+                        // 调用退款API
+                        if (currentTaskId && !hasRequestedRefund) {
+                            try {
+                                await requestRefund(currentTaskId, '服务器响应错误: ' + response.status);
+                            } catch (refundError) {
+                                console.error("退款处理失败:", refundError);
+                            }
+                        }
+                        
+                        return false;
+                    }
+                    
+                    const result = await response.json();
+                    console.log('服务器返回结果:', result);
+                    
+                    if (result.success) {
+                        console.log('视频结果已保存到下载中心:', result);
+                        // 更新最后保存的URL和时间
+                        lastSavedUrl = processedVideoUrl;
+                        lastSaveTime = now;
+                        return true;
+                    } else {
+                        console.error('保存到下载中心失败:', result.error);
+                        
+                        // 避免重复显示错误提示
+                        if (!hasShownErrorAlert) {
+                        alert('保存失败：' + (result.message || '未知错误'));
+                            hasShownErrorAlert = true;
+                        }
+                        
+                        // 调用退款API
+                        if (currentTaskId && !hasRequestedRefund) {
+                            try {
+                                await requestRefund(currentTaskId, '保存到下载中心失败: ' + (result.message || '未知错误'));
+                            } catch (refundError) {
+                                console.error("退款处理失败:", refundError);
+                            }
+                        }
+                        
+                        return false;
+                    }
+                } finally {
+                    // 重置保存状态
+                    setTimeout(() => {
+                        isSaving = false;
+                        console.log("保存状态已重置");
+                    }, 1000); // 增加短暂延迟以确保防重复机制有效
+                }
+            } catch (error) {
+                console.error('保存到下载中心出错:', error);
+                
+                // 避免重复显示错误提示
+                if (!hasShownErrorAlert) {
+                alert('保存出错：' + error.message);
+                    hasShownErrorAlert = true;
+                }
+                
+                // 调用退款API
+                if (currentTaskId && !hasRequestedRefund) {
+                    try {
+                        await requestRefund(currentTaskId, '保存过程异常: ' + error.message);
+                    } catch (refundError) {
+                        console.error("退款处理失败:", refundError);
+                    }
+                }
+                
+                isSaving = false;
+                return false;
+            }
+        }
+        
+        // 监听编辑器消息
+        window.addEventListener("message", (ev) => {
+            try {
+                console.log("收到编辑器消息:", JSON.stringify(ev.data));
+                
+                // 确保数据存在
+                if (!ev.data) {
+                    console.error("收到空消息");
+                    return;
+                }
+                
+                // 解构消息数据
+                const { data, action, biz, errMessage, code } = ev.data;
+                
+                // 保存业务标识用于后续回复
+                if (biz) {
+                    receiveBiz = biz;
+                }
+                
+                // 处理视频消除功能的生成确认事件（generateConfirm）- 只回复，不扣费
+                if (action === 'generateConfirm') {
+                    console.log('收到 generateConfirm 消息:', JSON.stringify(ev.data));
+                    
+                    // 检查是否是视频消除功能
+                    let payload = ev.data.payload || ev.data.data || data || ev.data;
+                    let type = payload?.type || ev.data.type || data?.type;
+                    
+                    if (type === 'videoRemoval' || (payload && payload.type === 'videoRemoval')) {
+                        console.log('✅ 检测到视频消除功能，允许继续（将在任务完成时扣费）');
+                        // 允许继续，不在这里扣费，等任务完成时再扣费
+                        iframeEle.contentWindow.postMessage({ 
+                            biz: receiveBiz, 
+                            action: 'respond', 
+                            success: true 
+                        }, '*');
+                        return;
+                    }
+                }
+                
+                // 处理生产拦截（其他功能）
+                if (action === 'generate') {
+                    console.log('收到 generate 消息，准备扣费');
+
+                    // 尝试从消息数据中解析本次生成的视频数量，默认按1个计算
+                    let videoCount = 1;
+                    try {
+                        if (data) {
+                            if (typeof data.videoNum === 'number') {
+                                videoCount = data.videoNum;
+                            } else if (typeof data.videoCount === 'number') {
+                                videoCount = data.videoCount;
+                            } else if (Array.isArray(data.list)) {
+                                // 某些业务会把结果列表放在list里
+                                videoCount = data.list.length || 1;
+                            } else if (typeof data.num === 'number') {
+                                videoCount = data.num;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('解析AI视频编辑视频数量失败，使用默认值1:', e);
+                        videoCount = 1;
+                    }
+
+                    if (!videoCount || videoCount < 1) {
+                        videoCount = 1;
+                    }
+
+                    // 把视频数量一并传给后端，按规则预检查积分
+                    trackFeatureUsage('use', 'ai-video-editor', { videoCount })
+                        .then(result => {
+                            // 检查是否成功并且有返回的任务ID
+                            if (result && typeof result === 'object' && result.taskId) {
+                                // 保存当前任务ID到全局变量，用于后续退款
+                                currentTaskId = result.taskId;
+                                console.log(`保存当前任务ID: ${currentTaskId}`);
+                            }
+                            
+                            // 回复编辑器，确保正确处理返回值
+                            const canProceed = result !== false;
+                            console.log(`扣费结果: ${canProceed ? '成功' : '失败'}, 发送响应到编辑器`);
+                            iframeEle.contentWindow.postMessage({ 
+                                biz: receiveBiz, 
+                                action: 'respond', 
+                                success: canProceed 
+                            }, '*');
+                            
+                            if (!canProceed) {
+                                alert('免费次数已用完或积分不足');
+                            }
+                        })
+                        .catch(error => {
+                            console.error('扣费过程出错:', error);
+                            iframeEle.contentWindow.postMessage({ 
+                                biz: receiveBiz, 
+                                action: 'respond', 
+                                success: false 
+                            }, '*');
+                            alert('服务器错误，请稍后再试');
+                        });
+                    return; // 等待回应后再继续
+                }
+                
+                // 减少触发保存的条件，只在关键操作时保存
+                if (action === "pageReady") {
+                    console.log("编辑器页面已准备就绪");
+                } else if (action === "taskExecuteResult") {
+                    // 处理任务执行结果消息（这是AI视频编辑器实际发送的消息格式）
+                    console.log(`收到任务执行结果消息:`, JSON.stringify(ev.data));
+                    
+                    // 检查任务状态和类型
+                    const taskData = data || ev.data.data;
+                    const taskStatus = taskData?.taskStatus || taskData?.status;
+                    const taskType = taskData?.taskType || taskData?.type;
+                    
+                    console.log('📋 任务执行结果解析:', { 
+                        taskStatus, 
+                        taskType,
+                        taskData: taskData ? Object.keys(taskData) : [],
+                        fullData: JSON.stringify(taskData)
+                    });
+                    
+                    // 检查是否是视频翻译功能且任务成功
+                    if (taskType === 'videoTranslation' && taskStatus === 'SUCCESS') {
+                        console.log('✅ 检测到视频翻译任务成功完成，准备扣费');
+                        
+                        // 从 resultList 中获取视频URL
+                        let videoUrl = null;
+                        if (taskData?.resultList && Array.isArray(taskData.resultList) && taskData.resultList.length > 0) {
+                            videoUrl = taskData.resultList[0].videoUrl || taskData.resultList[0].video_url;
+                        }
+                        
+                        // 如果 resultList 中没有，尝试从其他地方获取
+                        if (!videoUrl) {
+                            videoUrl = taskData?.payload?.videoUrl || taskData?.videoUrl || taskData?.video_url || taskData?.resultUrl || taskData?.result_url;
+                        }
+                        
+                        // 获取翻译模式
+                        const mode = taskData?.payload?.mode || taskData?.mode;
+                        console.log('视频翻译模式:', mode);
+                        console.log('视频URL:', videoUrl);
+                        
+                        if (videoUrl && mode) {
+                            // 获取任务ID（优先使用outTaskId，这是AI视频编辑器返回的真实任务ID）
+                            const taskId = taskData?.resultList?.[0]?.outTaskId || 
+                                         taskData?.taskId || 
+                                         taskData?.payload?.taskId;
+                            
+                            console.log('📋 视频翻译任务信息:', {
+                                taskId: taskId,
+                                videoUrl: videoUrl,
+                                mode: mode
+                            });
+                            
+                            // 异步处理扣费
+                            (async () => {
+                                try {
+                                    // 🔧 核心修复：优先检查任务是否已经扣过费（通过后端API，最可靠）
+                                    if (taskId) {
+                                        try {
+                                            const authToken = localStorage.getItem('authToken');
+                                            const checkResponse = await fetch(`/api/credits/check-task-charged?taskId=${taskId}&featureName=ai-video-editor`, {
+                                                method: 'GET',
+                                                headers: {
+                                                    'Authorization': `Bearer ${authToken}`
+                                                }
+                                            });
+                                            
+                                            if (checkResponse.ok) {
+                                                const checkResult = await checkResponse.json();
+                                                if (checkResult.success && checkResult.data?.alreadyCharged) {
+                                                    console.log('✅ 任务已扣过费，跳过重复扣费:', {
+                                                        taskId: taskId,
+                                                        videoUrl: videoUrl,
+                                                        taskInfo: checkResult.data.task
+                                                    });
+                                                    return; // 任务已扣过费，不重复扣费
+                                                } else {
+                                                    // 额外检查本地持久化记录
+                                                    if (isChargedTask(taskId)) {
+                                                        console.log('✅ 本地记录显示任务已扣费，跳过重复扣费:', taskId);
+                                                        return;
+                                                    }
+                                                    console.log('✅ 任务未扣费，继续扣费流程');
+                                                }
+                                            }
+                                        } catch (checkError) {
+                                            console.warn('⚠️ 检查任务扣费状态失败，继续扣费流程:', checkError);
+                                            // 检查失败时继续扣费流程，避免影响正常使用
+                                        }
+                                    } else {
+                                        console.warn('⚠️ 未找到任务ID，无法检查是否已扣费');
+                                    }
+                                    
+                                    // 🔧 修复：检查是否是查看历史记录模式（作为额外保护）
+                                    const timeSincePageLoad = Date.now() - pageLoadTime;
+                                    const isImmediateMessage = timeSincePageLoad < HISTORY_CHECK_DELAY;
+                                    
+                                    // 如果是查看历史记录模式，或者页面加载后立即收到任务完成消息（可能是历史记录），不扣费
+                                    if (isViewHistory || isImmediateMessage) {
+                                        console.log('📋 检测到查看历史记录模式，跳过扣费:', {
+                                            isViewHistory: isViewHistory,
+                                            isImmediateMessage: isImmediateMessage,
+                                            timeSincePageLoad: timeSincePageLoad + 'ms',
+                                            taskId: taskId
+                                        });
+                                        return;
+                                    }
+                                    
+                                    // 防止重复扣费：检查是否已经为这个任务ID扣过费（本地标记，作为额外保护）
+                                    if (hasChargedVideoTranslation && videoTranslationTaskUrl === videoUrl) {
+                                        console.log('⚠️ 该视频已扣费（本地标记），跳过重复扣费:', videoUrl);
+                                        return;
+                                    }
+                                    // 使用任务ID进行本地防重复
+                                    if (taskId && isChargedTask(taskId)) {
+                                        console.log('⚠️ 本地记录该任务已扣费，跳过重复扣费:', taskId);
+                                        return;
+                                    }
+                                    
+                                    // 标记已扣费，防止重复（仅用于同一页面内的重复消息）
+                                    hasChargedVideoTranslation = true;
+                                    videoTranslationTaskUrl = videoUrl;
+                                    if (taskId) saveChargedTask(taskId);
+                                    
+                                    // 获取视频时长
+                                    let videoDuration = 0;
+                                    
+                                    // 尝试从消息中获取时长
+                                    if (taskData?.payload?.duration) {
+                                        videoDuration = parseFloat(taskData.payload.duration);
+                                    } else if (taskData?.duration) {
+                                        videoDuration = parseFloat(taskData.duration);
+                                    } else if (taskData?.videoDuration) {
+                                        videoDuration = parseFloat(taskData.videoDuration);
+                                    }
+                                    
+                                    // 如果没有时长，尝试从视频URL获取
+                                    if ((!videoDuration || videoDuration <= 0) && videoUrl) {
+                                        try {
+                                            console.log('尝试从视频URL获取时长:', videoUrl);
+                                            videoDuration = await getVideoDurationFromUrl(videoUrl);
+                                            console.log('✅ 从视频URL获取到时长:', videoDuration, '秒');
+                                        } catch (error) {
+                                            console.warn('⚠️ 无法从视频URL获取时长，使用默认值30秒:', error);
+                                            videoDuration = 30; // 默认30秒
+                                        }
+                                    }
+                                    
+                                    // 如果还是没有时长，使用默认值30秒
+                                    if (!videoDuration || videoDuration <= 0) {
+                                        videoDuration = 30;
+                                        console.log('使用默认视频时长:', videoDuration, '秒');
+                                    }
+                                    
+                                    // 根据模式计算积分
+                                    // 翻译语音：3积分/30s
+                                    // 翻译画面：3积分/30s
+                                    // 翻译语音和画面：6积分/30s
+                                    // 消除画面文字后并翻译语音：18积分/30s
+                                    let creditPer30s = 3; // 默认值
+                                    let modeName = '翻译语音';
+                                    
+                                    if (mode === 'translate_audio_only' || mode === 'translateAudioOnly') {
+                                        creditPer30s = 3;
+                                        modeName = '翻译语音';
+                                    } else if (mode === 'translate_video_only' || mode === 'translateVideoOnly') {
+                                        creditPer30s = 3;
+                                        modeName = '翻译画面';
+                                    } else if (mode === 'translate_audio_and_video' || mode === 'translateAudioAndVideo') {
+                                        creditPer30s = 6;
+                                        modeName = '翻译语音和画面';
+                                    } else if (mode === 'remove_text_and_translate_audio' || mode === 'removeTextAndTranslateAudio') {
+                                        creditPer30s = 18;
+                                        modeName = '消除画面文字后并翻译语音';
+                                    }
+                                    
+                                    // 计算积分：不足30秒按30秒计算
+                                    const creditCost = Math.max(creditPer30s, Math.ceil(videoDuration / 30) * creditPer30s);
+                                    console.log(`💰 视频翻译计费: 模式=${modeName}, 时长=${videoDuration}秒, 积分=${creditCost} (${creditPer30s}积分/30秒，不足30秒按30秒计算)`);
+                                    
+                                    // 调用扣费接口
+                                    console.log('准备调用 trackFeatureUsage，参数:', {
+                                        action: 'use',
+                                        featureName: 'ai-video-editor',
+                                        options: {
+                                            videoDuration: videoDuration,
+                                            creditCost: creditCost,
+                                            type: 'videoTranslation',
+                                            mode: mode,
+                                            modeName: modeName
+                                        }
+                                    });
+                                    
+                                    const result = await trackFeatureUsage('use', 'ai-video-editor', { 
+                                        videoDuration: videoDuration,
+                                        creditCost: creditCost,
+                                        type: 'videoTranslation',
+                                        mode: mode,
+                                        modeName: modeName,
+                                        outTaskId: taskId // 🔧 传递AI服务的任务ID，用于后续检查
+                                    });
+                                    
+                                    console.log('✅ trackFeatureUsage 返回结果:', result);
+                                    
+                                    // 检查是否成功并且有返回的任务ID
+                                    if (result && typeof result === 'object' && result.taskId) {
+                                        // 保存当前任务ID到全局变量，用于后续退款
+                                        currentTaskId = result.taskId;
+                                        console.log(`✅ 保存当前任务ID: ${currentTaskId}`);
+                                    } else {
+                                        console.warn('⚠️ trackFeatureUsage 未返回 taskId，结果:', result);
+                                    }
+                                    
+                                    if (result === false) {
+                                        console.error('❌ 扣费失败：免费次数已用完或积分不足');
+                                        alert('免费次数已用完或积分不足，请充值后再使用');
+                                        // 扣费失败时重置标记，允许重试
+                                        hasChargedVideoTranslation = false;
+                                        videoTranslationTaskUrl = null;
+                                    } else {
+                                        console.log('✅ 视频翻译功能扣费成功');
+                                    }
+                                } catch (error) {
+                                    console.error('❌ 处理视频翻译扣费时出错:', error);
+                                    // 扣费出错时重置标记，允许重试
+                                    hasChargedVideoTranslation = false;
+                                    videoTranslationTaskUrl = null;
+                                }
+                            })();
+                            return; // 处理完视频翻译后返回
+                        }
+                    }
+                    
+                    // 检查是否是视频消除功能且任务成功
+                    if (taskType === 'videoRemoval' && taskStatus === 'SUCCESS') {
+                        console.log('✅ 检测到视频消除任务成功完成，准备扣费');
+                        
+                        // 从 resultList 中获取视频URL（根据控制台日志，视频URL在 resultList[0].videoUrl）
+                        let videoUrl = null;
+                        if (taskData?.resultList && Array.isArray(taskData.resultList) && taskData.resultList.length > 0) {
+                            videoUrl = taskData.resultList[0].videoUrl || taskData.resultList[0].video_url;
+                        }
+                        
+                        // 如果 resultList 中没有，尝试从其他地方获取
+                        if (!videoUrl) {
+                            videoUrl = taskData?.payload?.videoUrl || taskData?.videoUrl || taskData?.video_url || taskData?.resultUrl || taskData?.result_url;
+                        }
+                        
+                        console.log('视频URL:', videoUrl);
+                        
+                        if (videoUrl) {
+                            // 获取任务ID（优先使用outTaskId，这是AI视频编辑器返回的真实任务ID）
+                            const taskId = taskData?.resultList?.[0]?.outTaskId || 
+                                         taskData?.taskId || 
+                                         taskData?.payload?.taskId;
+                            
+                            console.log('📋 视频消除任务信息:', {
+                                taskId: taskId,
+                                videoUrl: videoUrl
+                            });
+                            
+                            // 异步处理扣费
+                            (async () => {
+                                try {
+                                    // 🔧 核心修复：优先检查任务是否已经扣过费（通过后端API，最可靠）
+                                    if (taskId) {
+                                        try {
+                                            const authToken = localStorage.getItem('authToken');
+                                            const checkResponse = await fetch(`/api/credits/check-task-charged?taskId=${taskId}&featureName=ai-video-editor`, {
+                                                method: 'GET',
+                                                headers: {
+                                                    'Authorization': `Bearer ${authToken}`
+                                                }
+                                            });
+                                            
+                                            if (checkResponse.ok) {
+                                                const checkResult = await checkResponse.json();
+                                                if (checkResult.success && checkResult.data?.alreadyCharged) {
+                                                    console.log('✅ 任务已扣过费，跳过重复扣费:', {
+                                                        taskId: taskId,
+                                                        videoUrl: videoUrl,
+                                                        taskInfo: checkResult.data.task
+                                                    });
+                                                    return; // 任务已扣过费，不重复扣费
+                                                } else {
+                                                    // 额外检查本地持久化记录
+                                                    if (isChargedTask(taskId)) {
+                                                        console.log('✅ 本地记录显示任务已扣费，跳过重复扣费:', taskId);
+                                                        return;
+                                                    }
+                                                    console.log('✅ 任务未扣费，继续扣费流程');
+                                                }
+                                            }
+                                        } catch (checkError) {
+                                            console.warn('⚠️ 检查任务扣费状态失败，继续扣费流程:', checkError);
+                                            // 检查失败时继续扣费流程，避免影响正常使用
+                                        }
+                                    } else {
+                                        console.warn('⚠️ 未找到任务ID，无法检查是否已扣费');
+                                    }
+                                    
+                                    // 🔧 修复：检查是否是查看历史记录模式（作为额外保护）
+                                    const timeSincePageLoad = Date.now() - pageLoadTime;
+                                    const isImmediateMessage = timeSincePageLoad < HISTORY_CHECK_DELAY;
+                                    
+                                    // 如果是查看历史记录模式，或者页面加载后立即收到任务完成消息（可能是历史记录），不扣费
+                                    if (isViewHistory || isImmediateMessage) {
+                                        console.log('📋 检测到查看历史记录模式，跳过扣费:', {
+                                            isViewHistory: isViewHistory,
+                                            isImmediateMessage: isImmediateMessage,
+                                            timeSincePageLoad: timeSincePageLoad + 'ms',
+                                            taskId: taskId
+                                        });
+                                        return;
+                                    }
+                                    
+                                    // 防止重复扣费：检查是否已经为这个任务ID扣过费（本地标记，作为额外保护）
+                                    if (hasChargedVideoRemoval && videoRemovalTaskUrl === videoUrl) {
+                                        console.log('⚠️ 该视频已扣费（本地标记），跳过重复扣费:', videoUrl);
+                                        return;
+                                    }
+                                    // 使用任务ID进行本地防重复
+                                    if (taskId && isChargedTask(taskId)) {
+                                        console.log('⚠️ 本地记录该任务已扣费，跳过重复扣费:', taskId);
+                                        return;
+                                    }
+                                    
+                                    // 标记已扣费，防止重复（仅用于同一页面内的重复消息）
+                                    hasChargedVideoRemoval = true;
+                                    videoRemovalTaskUrl = videoUrl;
+                                    if (taskId) saveChargedTask(taskId);
+                                    // 获取视频时长
+                                    let videoDuration = 0;
+                                    
+                                    // 尝试从消息中获取时长
+                                    if (taskData?.payload?.duration) {
+                                        videoDuration = parseFloat(taskData.payload.duration);
+                                    } else if (taskData?.duration) {
+                                        videoDuration = parseFloat(taskData.duration);
+                                    } else if (taskData?.videoDuration) {
+                                        videoDuration = parseFloat(taskData.videoDuration);
+                                    }
+                                    
+                                    // 如果没有时长，尝试从视频URL获取
+                                    if ((!videoDuration || videoDuration <= 0) && videoUrl) {
+                                        try {
+                                            console.log('尝试从视频URL获取时长:', videoUrl);
+                                            videoDuration = await getVideoDurationFromUrl(videoUrl);
+                                            console.log('✅ 从视频URL获取到时长:', videoDuration, '秒');
+                                        } catch (error) {
+                                            console.warn('⚠️ 无法从视频URL获取时长，使用默认值30秒:', error);
+                                            videoDuration = 30; // 默认30秒
+                                        }
+                                    }
+                                    
+                                    // 如果还是没有时长，使用默认值30秒
+                                    if (!videoDuration || videoDuration <= 0) {
+                                        videoDuration = 30;
+                                        console.log('使用默认视频时长:', videoDuration, '秒');
+                                    }
+                                    
+                                    // 计算积分：15积分/30秒，不足30秒按30秒计算（最少15积分）
+                                    const creditCost = Math.max(15, Math.ceil(videoDuration / 30) * 15);
+                                    console.log(`💰 视频消除计费: 时长=${videoDuration}秒, 积分=${creditCost} (15积分/30秒，不足30秒按30秒计算)`);
+                                    
+                                    // 调用扣费接口
+                                    console.log('准备调用 trackFeatureUsage，参数:', {
+                                        action: 'use',
+                                        featureName: 'ai-video-editor',
+                                        options: {
+                                            videoDuration: videoDuration,
+                                            creditCost: creditCost,
+                                            type: 'videoRemoval',
+                                            outTaskId: taskId
+                                        }
+                                    });
+                                    
+                                    const result = await trackFeatureUsage('use', 'ai-video-editor', { 
+                                        videoDuration: videoDuration,
+                                        creditCost: creditCost,
+                                        type: 'videoRemoval',
+                                        outTaskId: taskId // 🔧 传递AI服务的任务ID，用于后续检查
+                                    });
+                                    
+                                    console.log('✅ trackFeatureUsage 返回结果:', result);
+                                    
+                                    // 检查是否成功并且有返回的任务ID
+                                    if (result && typeof result === 'object' && result.taskId) {
+                                        // 保存当前任务ID到全局变量，用于后续退款
+                                        currentTaskId = result.taskId;
+                                        console.log(`✅ 保存当前任务ID: ${currentTaskId}`);
+                                    } else {
+                                        console.warn('⚠️ trackFeatureUsage 未返回 taskId，结果:', result);
+                                    }
+                                    
+                                    if (result === false) {
+                                        console.error('❌ 扣费失败：免费次数已用完或积分不足');
+                                        alert('免费次数已用完或积分不足，请充值后再使用');
+                                        // 扣费失败时重置标记，允许重试
+                                        hasChargedVideoRemoval = false;
+                                        videoRemovalTaskUrl = null;
+                                    } else {
+                                        console.log('✅ 视频消除功能扣费成功');
+                                    }
+                                } catch (error) {
+                                    console.error('❌ 处理视频消除扣费时出错:', error);
+                                    // 扣费出错时重置标记，允许重试
+                                    hasChargedVideoRemoval = false;
+                                    videoRemovalTaskUrl = null;
+                                }
+                            })();
+                        } else {
+                            console.warn('⚠️ 检测到视频消除任务成功但未找到视频URL，无法扣费');
+                        }
+                    }
+                } else if (action === "taskSuccess") {
+                    // 保留原有的 taskSuccess 处理逻辑（兼容其他可能的消息格式）
+                    console.log(`业务[${biz}]处理任务完成:`, JSON.stringify(data));
+                    
+                    // 检查是否是视频消除功能，如果是则扣费
+                    (async () => {
+                        try {
+                            // 尝试从消息中提取视频URL和类型信息
+                            let videoUrl = null;
+                            let taskType = null;
+                            
+                            // 尝试多种可能的消息结构
+                            if (data) {
+                                videoUrl = data.videoUrl || data.video_url || data.resultUrl || data.result_url || data.url || data.video || data.result;
+                                taskType = data.type || data.taskType || data.functionType || data.functionName || data.function;
+                            }
+                            
+                            // 也尝试从 ev.data 中获取
+                            if (!videoUrl) {
+                                videoUrl = ev.data.videoUrl || ev.data.video_url || ev.data.resultUrl || ev.data.result_url || ev.data.url || ev.data.video || ev.data.result;
+                            }
+                            if (!taskType) {
+                                taskType = ev.data.type || ev.data.taskType || ev.data.functionType || ev.data.functionName || ev.data.function;
+                            }
+                            
+                            // 尝试从 payload 中获取
+                            const payload = ev.data.payload || ev.data.data;
+                            if (payload) {
+                                if (!videoUrl) {
+                                    videoUrl = payload.videoUrl || payload.video_url || payload.resultUrl || payload.result_url || payload.url || payload.video || payload.result;
+                                }
+                                if (!taskType) {
+                                    taskType = payload.type || payload.taskType || payload.functionType || payload.functionName || payload.function;
+                                }
+                            }
+                            
+                            console.log('📋 任务完成消息解析结果:', { 
+                                videoUrl, 
+                                taskType, 
+                                hasData: !!data,
+                                hasPayload: !!payload,
+                                dataKeys: data ? Object.keys(data) : [],
+                                evDataKeys: Object.keys(ev.data)
+                            });
+                            
+                            // 检查是否是视频消除功能
+                            const isVideoRemoval = taskType === 'videoRemoval' || 
+                                                  (data && (data.functionName === 'videoRemoval' || data.function === 'videoRemoval')) ||
+                                                  (ev.data && (ev.data.functionName === 'videoRemoval' || ev.data.function === 'videoRemoval'));
+                            
+                            if (isVideoRemoval && videoUrl) {
+                                // 🔧 修复：如果是查看历史记录模式，不扣费
+                                if (isViewHistory) {
+                                    console.log('📋 查看历史记录模式，跳过扣费');
+                                    return;
+                                }
+                                
+                                // 防止重复扣费：检查是否已经为这个视频URL扣过费
+                                if (hasChargedVideoRemoval && videoRemovalTaskUrl === videoUrl) {
+                                    console.log('⚠️ 该视频已扣费，跳过重复扣费:', videoUrl);
+                                    return;
+                                }
+                                
+                                console.log('✅ 检测到视频消除任务完成，准备扣费');
+                                console.log('视频URL:', videoUrl);
+                                
+                                // 标记已扣费，防止重复
+                                hasChargedVideoRemoval = true;
+                                videoRemovalTaskUrl = videoUrl;
+                                
+                                // 获取视频时长
+                                let videoDuration = 0;
+                                    
+                                    // 尝试从消息中获取时长
+                                    if (data && data.duration) {
+                                        videoDuration = parseFloat(data.duration);
+                                    } else if (data && data.videoDuration) {
+                                        videoDuration = parseFloat(data.videoDuration);
+                                    } else if (ev.data && ev.data.duration) {
+                                        videoDuration = parseFloat(ev.data.duration);
+                                    } else if (ev.data && ev.data.videoDuration) {
+                                        videoDuration = parseFloat(ev.data.videoDuration);
+                                    }
+                                    
+                                    // 如果没有时长，尝试从视频URL获取
+                                    if ((!videoDuration || videoDuration <= 0) && videoUrl) {
+                                        try {
+                                            console.log('尝试从视频URL获取时长:', videoUrl);
+                                            videoDuration = await getVideoDurationFromUrl(videoUrl);
+                                            console.log('✅ 从视频URL获取到时长:', videoDuration, '秒');
+                                        } catch (error) {
+                                            console.warn('⚠️ 无法从视频URL获取时长，使用默认值30秒:', error);
+                                            videoDuration = 30; // 默认30秒
+                                        }
+                                    }
+                                    
+                                    // 如果还是没有时长，使用默认值30秒
+                                    if (!videoDuration || videoDuration <= 0) {
+                                        videoDuration = 30;
+                                        console.log('使用默认视频时长:', videoDuration, '秒');
+                                    }
+                                    
+                                    // 计算积分：15积分/30秒，不足30秒按30秒计算（最少15积分）
+                                    const creditCost = Math.max(15, Math.ceil(videoDuration / 30) * 15);
+                                    console.log(`💰 视频消除计费: 时长=${videoDuration}秒, 积分=${creditCost} (15积分/30秒，不足30秒按30秒计算)`);
+                                    
+                                    // 调用扣费接口
+                                    console.log('准备调用 trackFeatureUsage，参数:', {
+                                        action: 'use',
+                                        featureName: 'ai-video-editor',
+                                        options: {
+                                            videoDuration: videoDuration,
+                                            creditCost: creditCost,
+                                            type: 'videoRemoval'
+                                        }
+                                    });
+                                    
+                                    const result = await trackFeatureUsage('use', 'ai-video-editor', { 
+                                        videoDuration: videoDuration,
+                                        creditCost: creditCost,
+                                        type: 'videoRemoval'
+                                    });
+                                    
+                                    console.log('✅ trackFeatureUsage 返回结果:', result);
+                                    
+                                    // 检查是否成功并且有返回的任务ID
+                                    if (result && typeof result === 'object' && result.taskId) {
+                                        // 保存当前任务ID到全局变量，用于后续退款
+                                        currentTaskId = result.taskId;
+                                        console.log(`✅ 保存当前任务ID: ${currentTaskId}`);
+                                    } else {
+                                        console.warn('⚠️ trackFeatureUsage 未返回 taskId，结果:', result);
+                                    }
+                                    
+                                    if (result === false) {
+                                        console.error('❌ 扣费失败：免费次数已用完或积分不足');
+                                        alert('免费次数已用完或积分不足，请充值后再使用');
+                                        // 扣费失败时重置标记，允许重试
+                                        hasChargedVideoRemoval = false;
+                                        videoRemovalTaskUrl = null;
+                                    } else {
+                                        console.log('✅ 视频消除功能扣费成功');
+                                    }
+                            } else if (isVideoRemoval && !videoUrl) {
+                                console.warn('⚠️ 检测到视频消除任务但未找到视频URL，无法扣费');
+                            }
+                        } catch (error) {
+                            console.error('❌ 处理视频消除扣费时出错:', error);
+                            // 不阻止任务完成，只记录错误
+                        }
+                    })();
+                    
+                    // 不在这里触发保存操作，避免重复保存
+                } else if (action === "submit") {
+                    console.log("用户点击了保存按钮:", data);
+                    
+                    // 只在用户明确点击保存按钮时保存到下载中心
+                    if (data && typeof data !== 'undefined') {
+                        saveVideoResult(data).then(success => {
+                            if (success) {
+                                alert('视频已保存到下载中心!');
+                            } else if (!hasShownErrorAlert) {
+                                alert('保存失败，请重试');
+                                hasShownErrorAlert = true;
+                            }
+                        });
+                    } else {
+                        console.error("保存按钮点击但未收到数据");
+                        
+                        // 避免重复显示错误提示
+                        if (!hasShownErrorAlert) {
+                        alert('保存失败：未获取到视频数据');
+                            hasShownErrorAlert = true;
+                        }
+                        
+                        // 调用退款API
+                        if (currentTaskId && !hasRequestedRefund) {
+                            try {
+                                requestRefund(currentTaskId, '保存按钮点击但未收到数据');
+                            } catch (refundError) {
+                                console.error("退款处理失败:", refundError);
+                            }
+                        }
+                    }
+                } else if (action === "download") {
+                    console.log("用户点击了下载按钮:", data);
+                    
+                    // 用户点击下载按钮时同时保存到下载中心
+                    if (data && typeof data !== 'undefined') {
+                        saveVideoResult(data).then(success => {
+                            if (success) {
+                                console.log('视频已保存到下载中心');
+                            } else {
+                                console.error('下载按钮保存失败');
+                            }
+                        });
+                    }
+                } else if (action === "error") {
+                    console.error("编辑器错误:", data);
+                    
+                    // 避免重复显示错误提示和重复请求退款
+                    if (!hasShownErrorAlert && !hasRequestedRefund) {
+                        // 显示错误提示
+                        let errorMessage = "处理失败";
+                    if (data && data.errCode) {
+                            errorMessage = `处理失败: ${data.errCode}`;
+                        } else if (errMessage) {
+                            errorMessage = `处理失败: ${errMessage}`;
+                        }
+                        
+                        // 只显示一次错误提示，优先使用showError而不是alert
+                        showError(errorMessage);
+                        hasShownErrorAlert = true;
+                        
+                        // 调用退款API
+                        if (currentTaskId) {
+                            try {
+                                requestRefund(currentTaskId, '任务处理失败: ' + (data?.errMessage || data?.errCode || '未知错误'));
+                            } catch (refundError) {
+                                console.error("退款处理失败:", refundError);
+                            }
+                        } else if (data && data.taskId) {
+                            // 如果没有保存的任务ID但错误消息中有，也尝试使用它
+                            try {
+                                requestRefund(data.taskId, '任务处理失败: ' + (data?.errMessage || data?.errCode || '未知错误'));
+                            } catch (refundError) {
+                                console.error("退款处理失败:", refundError);
+                            }
+                        } else {
+                            console.error("无法获取当前任务ID，无法执行退款");
+                        }
+                    }
+                } else if (action === "videorl") {
+                    // 直接处理特殊的videorl消息
+                    console.log("收到videorl消息:", ev.data.videorl);
+                    if (ev.data.videorl && typeof ev.data.videorl === 'string') {
+                        saveVideoResult(ev.data.videorl).then(success => {
+                            if (success) {
+                                console.log('videorl处理结果已保存到下载中心');
+                            }
+                        });
+                    }
+                } else if (action === "taskTimeout" || action === "timeout") {
+                    console.error("任务超时:", data);
+                    
+                    // 避免重复显示错误提示
+                    if (!hasShownErrorAlert) {
+                        showError('处理超时，请重试');
+                        hasShownErrorAlert = true;
+                    }
+                    
+                    // 调用退款API
+                    if (currentTaskId && !hasRequestedRefund) {
+                        try {
+                            requestRefund(currentTaskId, '任务处理超时');
+                        } catch (refundError) {
+                            console.error("退款处理失败:", refundError);
+                        }
+                    }
+                }
+                
+                // 移除其他未知消息类型的处理，减少重复保存可能性
+            } catch (error) {
+                console.error("处理编辑器消息时出错:", error);
+            }
+        });
+        
+        // 添加退款请求函数
+        async function requestRefund(taskId, reason) {
+            try {
+                // 检查是否已经请求过退款
+                if (hasRequestedRefund) {
+                    console.log(`已经为任务 ${taskId} 请求过退款，避免重复退款`);
+                    return true;
+                }
+                
+                console.log(`开始请求退款: 任务ID=${taskId}, 原因=${reason}`);
+                
+                const response = await fetch('/api/refund/ai-video-editor', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': localStorage.getItem('authToken') ? `Bearer ${localStorage.getItem('authToken')}` : ''
+                    },
+                    body: JSON.stringify({
+                        taskId: taskId,
+                        reason: reason || '任务失败'
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    console.log('退款请求成功:', result);
+                    // 标记已请求退款，防止重复退款
+                    hasRequestedRefund = true;
+                    
+                    // 只有在用户尚未看到错误提示时才显示退款成功提示
+                    if (!hasShownErrorAlert) {
+                        alert('任务处理失败，系统已自动申请退款，积分将很快退还到您的账户。');
+                        hasShownErrorAlert = true;
+                    }
+                    return true;
+                } else {
+                    console.error('退款请求失败:', result.message);
+                    return false;
+                }
+            } catch (refundError) {
+                console.error('退款请求出错:', refundError);
+                return false;
+            }
+        }
+        
+        // 页面加载仅初始化编辑器，不扣费
+        document.addEventListener('DOMContentLoaded', function() {
+            // 重置状态标记
+            currentTaskId = null;
+            hasRequestedRefund = false;
+            hasShownErrorAlert = false;
+            initializeEditor();
+        });
+    </script>
+</body>
+</html>
+
